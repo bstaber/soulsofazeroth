@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: |cffe8d08aSouls of Azeroth|r
+## Notes: Une touche Dark Souls / Elden Ring dans Azeroth.
+## Author: Brian
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Misc_Bone_HumanSkull_01
+## SavedVariables: SoulsOfAzerothDB
+## SavedVariablesPerCharacter: SoulsOfAzerothCharDB
+
+Locales.lua
+Core.lua
