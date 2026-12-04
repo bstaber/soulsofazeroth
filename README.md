@@ -14,7 +14,7 @@ Une touche Dark Souls / Elden Ring dans WoW: Forever (interface 16001).
 
 | Moment | Ce qui s'affiche |
 |---|---|
-| Mort | VOUS ÊTES MORT (rouge, fondu lent) |
+| Mort | VOUS ÊTES MORT (rouge, écran assombri) |
 | Retour à la vie | ÂMES / RUNES RÉCUPÉRÉES |
 | Boss de donjon ou de raid tué | VICTOIRE ACQUISE / GRAND ENNEMI ABATTU + nom du boss |
 | Élite, rare ou boss mondial tué en extérieur | ENNEMI ABATTU / GRAND ENNEMI ABATTU |
@@ -22,16 +22,17 @@ Une touche Dark Souls / Elden Ring dans WoW: Forever (interface 16001).
 | Niveau supérieur | NIVEAU X |
 | Changement de zone | Nom de la zone, avec « Nouvelle région découverte » la première fois |
 | Donjon / combat de boss | Musique personnalisée (optionnelle) |
-| Première connexion | La dédicace (modifiable en haut de `Core.lua`) |
 
 ## Commandes
 
 - `/souls` : activer / désactiver
+- `/souls config` : page d'options (aussi dans Options > AddOns > Souls of Azeroth) :
+  activer ou désactiver chaque fonctionnalité, choisir le style et la langue, tester chaque effet
 - `/souls test all` : joue tous les effets à la suite (ou `/souls test death`, `boss`, `rest`…)
 - `/souls style ds|er|mix` : textes Dark Souls, Elden Ring, ou mélange au hasard
 - `/souls lang fr|en|auto` : « VOUS ÊTES MORT » ou « YOU DIED »
 - `/souls music on|off`, `/souls sfx on|off`
-- `/souls dedicace` : rejoue la dédicace
+- `/souls debug` : affiche les erreurs internes dans le chat
 
 ## Sons et musiques
 
@@ -43,11 +44,17 @@ Mettre des fichiers `.ogg` dans `sounds\` avec ces noms exacts (tous facultatifs
 | `victory.ogg` | boss tué (style Dark Souls) |
 | `felled.ogg` | boss ou élite tué (style Elden Ring) |
 | `bonfire.ogg` | repos (style Dark Souls) |
-| `grace.ogg` | repos (style Elden Ring) et dédicace |
+| `grace.ogg` | repos (style Elden Ring) |
 | `retrieved.ogg` | retour à la vie |
 | `levelup.ogg` | niveau supérieur |
 | `new_area.ogg` | nouvelle zone découverte |
 | `activate.ogg` | activation avec `/souls` |
+| `summon.ogg` | arrivée après pierre de foyer, téléportation ou invocation acceptée |
+| `hello.ogg` | `/salut` (`/hi`) par vous ou un joueur proche |
+| `praise.ogg` | `/louer` (`/praise`) par vous ou un joueur proche |
+| `parry.ogg` | vous parez une attaque |
+| `estus.ogg` | potion de soins ou pierre de soins |
+| `heartbeat.ogg` | santé sous 25 % (répété, avec les bords de l'écran rougis) |
 | `music\dungeon.ogg` | musique en donjon |
 | `music\boss.ogg` | musique pendant un combat de boss |
 
@@ -59,13 +66,19 @@ Mettre des fichiers `.ogg` dans `sounds\` avec ces noms exacts (tous facultatifs
 ## Police (facultatif)
 
 Par défaut, l'addon utilise Morpheus, la police gothique fournie avec WoW. Pour une police
-plus proche des Souls (par exemple Optimus Princeps), la placer dans `fonts\title.ttf`.
-Vérifier que sa licence autorise l'usage voulu avant de la redistribuer.
+plus proche des Souls, placer Optimus Princeps **SemiBold** (Manfred Klein, gratuite pour un
+usage personnel) dans `fonts\title.ttf`. La version Regular n'a pas les majuscules accentuées.
+Il manque à la SemiBold quelques minuscules accentuées (é, ê, è…) : un texte qui en contient
+s'affiche automatiquement en Morpheus. Ne pas redistribuer la police sans vérifier sa licence.
+
+Styles visuels (`/souls style`) : `ds` = bande noire étroite et couleurs ternes ;
+`er` = bande plus large et plus douce, or plus chaud.
 
 ## En cas de problème
 
-- `/console scriptErrors 1` pour afficher les erreurs Lua, ou installer BugSack.
-- `/souls debug` affiche les erreurs internes de l'addon dans le chat.
+- `/console scriptErrors 1` pour afficher les erreurs Lua, ou installer BugSack : chaque
+  erreur de l'addon y est signalée une fois.
+- `/souls debug` affiche en plus toutes les erreurs internes de l'addon dans le chat.
 
 ## Publication sur CurseForge
 
