@@ -1,74 +1,117 @@
 # Souls of Azeroth
 
-Une touche Dark Souls / Elden Ring dans WoW: Forever (interface 16001).
+A Dark Souls / Elden Ring touch for WoW: Forever (interface 16001).
+The addon is available in English and French (`/souls lang`).
 
 ## Installation
 
-1. Fermer le jeu.
-2. Copier le dossier `SoulsOfAzeroth` dans
+1. Close the game.
+2. Copy the `SoulsOfAzeroth` folder into
    `World of Warcraft\_forever_\Interface\AddOns\`
-   (le fichier `SoulsOfAzeroth.toc` doit être directement dans `AddOns\SoulsOfAzeroth\`).
-3. Lancer le jeu et vérifier que l'addon est coché dans la liste des addons.
+   (`SoulsOfAzeroth.toc` must sit directly in `AddOns\SoulsOfAzeroth\`).
+3. Start the game and make sure the addon is ticked in the addon list.
 
-## Ce que fait l'addon
+## What it does
 
-| Moment | Ce qui s'affiche |
+| Moment | What you see |
 |---|---|
-| Mort | VOUS ÊTES MORT (rouge, fondu lent) |
-| Retour à la vie | ÂMES / RUNES RÉCUPÉRÉES |
-| Boss de donjon ou de raid tué | VICTOIRE ACQUISE / GRAND ENNEMI ABATTU + nom du boss |
-| Élite, rare ou boss mondial tué en extérieur | ENNEMI ABATTU / GRAND ENNEMI ABATTU |
-| Repos (auberge, ville, feu de camp) | FEU ALLUMÉ / SITE DE GRÂCE DÉCOUVERT |
-| Niveau supérieur | NIVEAU X |
-| Changement de zone | Nom de la zone, avec « Nouvelle région découverte » la première fois |
-| Donjon / combat de boss | Musique personnalisée (optionnelle) |
-| Première connexion | La dédicace (modifiable en haut de `Core.lua`) |
+| Death | YOU DIED (red, darkened screen) |
+| Coming back to life | SOULS RETRIEVED / RUNES RECOVERED |
+| Dungeon or raid boss killed | VICTORY ACHIEVED / GREAT ENEMY FELLED + boss name |
+| Elite, rare or world boss killed outdoors | ENEMY DEFEATED / GREAT ENEMY FELLED |
+| Resting (inn, city) | BONFIRE LIT / SITE OF GRACE DISCOVERED |
+| Level up | LEVEL X |
+| Zone change | Zone name, with "New region discovered" the first time (zones already revealed on your world map, and hearthstone destinations, never count as new) |
+| Low health (below 25%) | Heartbeat and pulsing red screen edges |
+| Dungeon / boss fight | Custom music (optional) |
 
-## Commandes
+Sounds only, no banner: summoning sound when you arrive after a hearthstone, teleport or
+accepted summon; "Hellooo" and "Praise the Sun!" on `/hi` and `/praise` (yours or a nearby
+player's); parry sound; Estus sound on healing potions and healthstones.
 
-- `/souls` : activer / désactiver
-- `/souls test all` : joue tous les effets à la suite (ou `/souls test death`, `boss`, `rest`…)
-- `/souls style ds|er|mix` : textes Dark Souls, Elden Ring, ou mélange au hasard
-- `/souls lang fr|en|auto` : « VOUS ÊTES MORT » ou « YOU DIED »
+## Commands
+
+- `/souls`: enable / disable
+- `/souls config`: options page (also in Options > AddOns > Souls of Azeroth):
+  turn each feature on or off, pick the style and language, test each effect
+- `/souls test all`: plays every effect in a row (or `/souls test death`, `boss`, `rest`…)
+- `/souls style ds|er|mix`: Dark Souls texts, Elden Ring texts, or a random mix
+- `/souls lang fr|en|auto`: "VOUS ÊTES MORT" or "YOU DIED"
 - `/souls music on|off`, `/souls sfx on|off`
-- `/souls dedicace` : rejoue la dédicace
+- `/souls debug`: prints internal errors in the chat
 
-## Sons et musiques
+## Ground messages
 
-Mettre des fichiers `.ogg` dans `sounds\` avec ces noms exacts (tous facultatifs) :
+As in Dark Souls, you can leave messages where you stand:
 
-| Fichier | Quand |
+- `/souls write` opens the writing window: pick a template ("%s ahead", "Be wary of %s"...) and a word from a list.
+- When you pass near a message (about twelve meters), an orange glyph appears at the bottom of the screen: click it to read the message, **appraise** it or, if it is yours, delete it.
+- Messages also show up on the world map.
+- When someone appraises your message, a "MESSAGE APPRAISED" banner appears.
+- `/souls messages`: number of messages known on the realm.
+
+Messages are shared with every player on the realm who has the addon, through a hidden channel (`SoulsOfAzeroth`). Only numbers (template, word) travel: no free text, and everyone reads messages in their own language. Players who were offline receive them gradually, as each player relays a few every 3 to 5 minutes. Limits: 10 messages per player, 400 kept per realm, outdoors only (the position is not available in instances).
+
+## Sounds and music
+
+Put `.ogg` files in `sounds\` with these exact names (all optional):
+
+| File | When |
 |---|---|
-| `you_died.ogg` | mort |
-| `victory.ogg` | boss tué (style Dark Souls) |
-| `felled.ogg` | boss ou élite tué (style Elden Ring) |
-| `bonfire.ogg` | repos (style Dark Souls) |
-| `grace.ogg` | repos (style Elden Ring) et dédicace |
-| `retrieved.ogg` | retour à la vie |
-| `levelup.ogg` | niveau supérieur |
-| `new_area.ogg` | nouvelle zone découverte |
-| `activate.ogg` | activation avec `/souls` |
-| `music\dungeon.ogg` | musique en donjon |
-| `music\boss.ogg` | musique pendant un combat de boss |
+| `you_died.ogg` | death |
+| `victory.ogg` | boss killed (Dark Souls style) |
+| `felled.ogg` | boss or elite killed (Elden Ring style) |
+| `bonfire.ogg` | resting (Dark Souls style) |
+| `grace.ogg` | resting (Elden Ring style) |
+| `retrieved.ogg` | coming back to life |
+| `levelup.ogg` | level up |
+| `new_area.ogg` | new zone discovered |
+| `activate.ogg` | enabling with `/souls` |
+| `summon.ogg` | arrival after a hearthstone, teleport or accepted summon |
+| `hello.ogg` | `/hi` by you or a nearby player |
+| `praise.ogg` | `/praise` by you or a nearby player |
+| `parry.ogg` | you parry an attack |
+| `estus.ogg` | healing potion or healthstone |
+| `heartbeat.ogg` | health below 25% (repeated, with red screen edges) |
+| `music\dungeon.ogg` | music in dungeons |
+| `music\boss.ogg` | music during a boss fight |
 
-- Si un bruitage manque, l'addon utilise un son de WoW à la place.
-- La musique est désactivée par défaut : une fois les deux fichiers en place, taper `/souls music on`. La musique du jeu doit être activée dans les options de son.
-- **WoW ne détecte les nouveaux fichiers qu'au lancement** : après en avoir ajouté, il faut quitter et relancer le jeu (un `/reload` ne suffit pas).
-- Conversion en `.ogg` : `ffmpeg -i son.wav -c:a libvorbis -q:a 5 son.ogg`
+- If a sound effect is missing, the addon plays a built-in WoW sound instead.
+- Music is off by default: once both files are in place, type `/souls music on`. Game music must be enabled in the sound options.
+- **WoW only detects new files at startup**: after adding some, quit and restart the game (`/reload` is not enough).
+- Converting to `.ogg`: `ffmpeg -i sound.wav -c:a libvorbis -q:a 5 sound.ogg`
 
-## Police (facultatif)
+## Font (optional)
 
-Par défaut, l'addon utilise Morpheus, la police gothique fournie avec WoW. Pour une police
-plus proche des Souls (par exemple Optimus Princeps), la placer dans `fonts\title.ttf`.
-Vérifier que sa licence autorise l'usage voulu avant de la redistribuer.
+By default the addon uses Morpheus, the gothic font shipped with WoW. For a font closer to
+the Souls games, put Optimus Princeps **SemiBold** (Manfred Klein, free for personal use) in
+`fonts\title.ttf`. The Regular weight lacks the accented capitals. SemiBold lacks a few
+accented lowercase letters (é, ê, è…): text containing them automatically falls back to
+Morpheus. Do not redistribute the font without checking its licence.
 
-## En cas de problème
+Visual styles (`/souls style`): `ds` = narrow black band and muted colors;
+`er` = wider, softer band and warmer gold.
 
-- `/console scriptErrors 1` pour afficher les erreurs Lua, ou installer BugSack.
-- `/souls debug` affiche les erreurs internes de l'addon dans le chat.
+## Troubleshooting
 
-## Publication sur CurseForge
+- `/console scriptErrors 1` shows Lua errors, or install BugSack: each addon error is
+  reported there once.
+- `/souls debug` also prints every internal addon error in the chat.
 
-L'addon est accepté tel quel (code lisible, gratuit). Pour une version publique, ne pas
-inclure de sons ou de musiques tirés de Dark Souls ou d'Elden Ring : ne livrer que le code,
-et laisser les sons intégrés de WoW ou des sons libres de droits.
+## Tests (development)
+
+The tests run outside the game by simulating the WoW API (requires [uv](https://docs.astral.sh/uv/)):
+
+```
+uv run tests/run.py
+```
+
+They load the files in `.toc` order, fire events (death, boss, loading screens, received
+messages...) and check the sounds played. There is no need to copy `tests/` into the game;
+`.pkgmeta` also leaves it out of CurseForge packages.
+
+## Publishing on CurseForge
+
+The addon is acceptable as is (readable code, free). For a public release, do not include
+sounds or music taken from Dark Souls or Elden Ring: ship the code only, and rely on the
+built-in WoW sounds or royalty-free sounds.

@@ -1,0 +1,5 @@
+# Licensed fonts and sounds extracted from games: personal use only, do not publish
+fonts/*.ttf
+fonts/*.otf
+sounds/**/*.ogg
+sounds/*.ogg
