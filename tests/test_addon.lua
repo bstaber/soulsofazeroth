@@ -94,6 +94,9 @@ function hooksecurefunc(a,b,c) if type(a)=="string" then hooks[a]=b else hooks[b
 function DoEmote() end
 function ConfirmSummon() end
 function UnitName() return "Khorzak" end
+local EXPLORED={[1429]=true}  -- zones explored before the addon was installed
+C_MapExplorationInfo={GetExploredMapTextures=function(id) return EXPLORED[id] and {{}} or {} end}
+C_Map.GetMapChildrenInfo=function(id) if id==1415 then return {{mapID=1429},{mapID=1430}} end return {} end
 
 local ns={}
 -- load files in .toc order
@@ -274,6 +277,18 @@ SoulsOfAzerothDB.features.messages=true; ns.SettingsChanged(); check("re-enablin
 SlashCmdList.SOULSOFAZEROTH("messages"); SlashCmdList.SOULSOFAZEROTH("write")
 check("no errors overall ("..#errs..")", #errs==1)
 for _,e in ipairs(errs) do if not e:find("boom") then io.write("ERROR ",e,"\n") end end
+
+-- zone discovery: explored-before-install zones and hearthstone arrivals are not new
+check("explored zones seeded at login", SoulsOfAzerothCharDB.zones[1429]==true and not SoulsOfAzerothCharDB.zones[1430])
+advance(30); reset(); S.inst=false; S.zone="Elwynn Forest"; S.mapID=1429; fire("ZONE_CHANGED_NEW_AREA")
+check("zone explored before install is not new", #sounds==0)
+advance(10); reset(); S.zone="Westfall"; S.mapID=1430; fire("ZONE_CHANGED_NEW_AREA")
+check("unexplored zone is new", last()=="new_area")
+advance(10); reset(); fire("UNIT_SPELLCAST_SUCCEEDED","player","x",8690); fire("PLAYER_LEAVING_WORLD")
+S.zone="Stormwind City"; S.mapID=1453; fire("PLAYER_ENTERING_WORLD", false, false); advance(6)
+local newArea=false; for _,x in ipairs(sounds) do if x=="new_area" then newArea=true end end
+check("hearthstone destination is not new", not newArea and SoulsOfAzerothCharDB.zones[1453]==true)
+check("hearthstone still plays summon on arrival", sounds[1]=="summon")
 
 io.write(string.format("\n%d passed, %d failed\n", passed, failed))
 return failed

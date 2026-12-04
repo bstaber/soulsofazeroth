@@ -21,7 +21,7 @@ The addon is available in English and French (`/souls lang`).
 | Elite, rare or world boss killed outdoors | ENEMY DEFEATED / GREAT ENEMY FELLED |
 | Resting (inn, city) | BONFIRE LIT / SITE OF GRACE DISCOVERED |
 | Level up | LEVEL X |
-| Zone change | Zone name, with "New region discovered" the first time |
+| Zone change | Zone name, with "New region discovered" the first time (zones already revealed on your world map, and hearthstone destinations, never count as new) |
 | Low health (below 25%) | Heartbeat and pulsing red screen edges |
 | Dungeon / boss fight | Custom music (optional) |
 

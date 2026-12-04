@@ -306,12 +306,45 @@ local function TryRest()
     Moments.rest()
 end
 
+-- Zones explored before the addon was installed: WoW's world map already
+-- reveals at least one area there. Checked at each login (not on arrival,
+-- since entering a zone reveals its first area immediately).
+-- Limitation: cities have no map overlays, so they cannot be detected here.
+local KALIMDOR, EASTERN_KINGDOMS = 1414, 1415
+local MAP_TYPE_ZONE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+
+local function SeedExploredZones()
+    if not (C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures
+            and C_Map and C_Map.GetMapChildrenInfo) then return end
+    for _, continent in ipairs({ KALIMDOR, EASTERN_KINGDOMS }) do
+        local ok, children = pcall(C_Map.GetMapChildrenInfo, continent, MAP_TYPE_ZONE)
+        if ok and type(children) == "table" then
+            for _, info in ipairs(children) do
+                local okTex, textures = pcall(C_MapExplorationInfo.GetExploredMapTextures, info.mapID)
+                if okTex and type(textures) == "table" and #textures > 0 then
+                    CharDB.zones[info.mapID] = true
+                end
+            end
+        end
+    end
+end
+
+-- Hearthstone and Astral Recall always lead to your bind point, a place you
+-- have been to: the destination is never announced as new.
+local HOME_SPELLS = { [8690] = true, [556] = true }
+local HOMEBOUND_WINDOW = 120 -- seconds after the cast during which this applies
+local homeboundAt
+
 local function EnterZone(name, announce)
     if not name or name == "" then return end
     local key = ZoneKey(name)
     local zones = CharDB.zones
     -- zones[name]: compatibility with 1.0.0, which keyed zones by name
     local isNew = not (zones[key] or zones[name])
+    if homeboundAt and GetTime() - homeboundAt < HOMEBOUND_WINDOW then
+        isNew = false
+        homeboundAt = nil
+    end
     zones[key] = true
     lastZone = name
     if announce and On("zone") then Moments.zone(name, isNew) end
@@ -385,6 +418,7 @@ function events.PLAYER_ENTERING_WORLD(isInitialLogin, isReload)
         if announce and On("retrieved") and prevDead and not deadNow then Moments.retrieved() end
         isDead = deadNow
 
+        if fresh then pcall(SeedExploredZones) end
         local zone = GetZoneText()
         if fresh or zone ~= lastZone then EnterZone(zone, not fresh) end
 
@@ -464,7 +498,9 @@ local TELEPORT_SPELLS = {
 function Moments.summon() PlaySfx("summon") end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
-    if unit == "player" and DB.enabled and TELEPORT_SPELLS[spellID] then ExpectArrival() end
+    if unit ~= "player" then return end
+    if HOME_SPELLS[spellID] then homeboundAt = GetTime() end
+    if DB.enabled and TELEPORT_SPELLS[spellID] then ExpectArrival() end
 end
 
 -- accepting a summon: hook the game function (without changing it)
