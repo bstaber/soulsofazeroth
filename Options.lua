@@ -19,6 +19,7 @@ local FEATURES = {
     { key = "parry",     label = "featParry",     desc = "featParryD",     test = "parry" },
     { key = "estus",     label = "featEstus",     desc = "featEstusD",     test = "estus" },
     { key = "lowhealth", label = "featLowHealth", desc = "featLowHealthD", test = "lowhealth" },
+    { key = "messages",  label = "featMessages",  desc = "featMessagesD",  test = "messages" },
 }
 
 local STYLES = { { "ds", "styleDS" }, { "er", "styleER" }, { "mix", "styleMix" } }

@@ -11,4 +11,7 @@
 Locales.lua
 Core.lua
 Extras.lua
+MessagesData.lua
+Messages.lua
+MessagesUI.lua
 Options.lua

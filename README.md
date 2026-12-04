@@ -34,6 +34,18 @@ Une touche Dark Souls / Elden Ring dans WoW: Forever (interface 16001).
 - `/souls music on|off`, `/souls sfx on|off`
 - `/souls debug` : affiche les erreurs internes dans le chat
 
+## Messages au sol
+
+Comme dans Dark Souls, vous pouvez laisser des messages là où vous êtes :
+
+- `/souls write` ouvre la fenêtre d'écriture : choisissez un modèle (« %s plus loin », « Méfie-toi : %s »...) et un mot dans une liste.
+- Quand vous passez près d'un message (une douzaine de mètres), un glyphe orange apparaît en bas de l'écran : cliquez pour le lire, l'**apprécier** ou, si c'est le vôtre, le supprimer.
+- Les messages apparaissent aussi sur la carte du monde.
+- Quand quelqu'un apprécie votre message, une bannière « MESSAGE APPRÉCIÉ » s'affiche.
+- `/souls messages` : nombre de messages connus sur le royaume.
+
+Les messages sont partagés entre tous les joueurs du royaume qui ont l'addon, via un canal caché (`SoulsOfAzeroth`). Seuls des numéros (modèle, mot) circulent : pas de texte libre, et chacun lit les messages dans sa langue. Les joueurs absents les reçoivent petit à petit, chaque joueur en relayant quelques-uns toutes les 3 à 5 minutes. Limites : 10 messages par joueur, 400 gardés par royaume, extérieur uniquement (la position n'est pas disponible en donjon).
+
 ## Sons et musiques
 
 Mettre des fichiers `.ogg` dans `sounds\` avec ces noms exacts (tous facultatifs) :
