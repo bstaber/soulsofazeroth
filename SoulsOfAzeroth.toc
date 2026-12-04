@@ -10,8 +10,10 @@
 
 Locales.lua
 Core.lua
+Banner.lua
 Extras.lua
 MessagesData.lua
 Messages.lua
 MessagesUI.lua
 Options.lua
+Commands.lua

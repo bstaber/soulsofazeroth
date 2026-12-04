@@ -4,7 +4,7 @@
 
 local ADDON, ns = ...
 
--- Commande de secours : remplacée en fin de fichier. Si le chargement
+-- Commande de secours : remplacée par Commands.lua. Si le chargement
 -- échoue avant, /souls le signale au lieu d'être une commande inconnue.
 SLASH_SOULSOFAZEROTH1 = "/souls"
 SlashCmdList["SOULSOFAZEROTH"] = function()
@@ -15,8 +15,6 @@ end
 -- Réglages
 ------------------------------------------------------------------------
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\"
-local DEFAULT_FONT = "Fonts\\MORPHEUS.TTF"           -- police gothique fournie avec WoW
-local CUSTOM_FONT  = MEDIA .. "fonts\\title.ttf"       -- optionnelle (ex. Optimus Princeps)
 
 local defaults = {
     enabled = true,
@@ -34,17 +32,9 @@ local defaults = {
 
 local LOAD_DELAY   = 4     -- secondes d'attente après un écran de chargement
 local REST_COOLDOWN = 120  -- secondes minimum entre deux bannières de repos
-local MAX_QUEUE    = 4     -- bannières en attente au maximum
-local MAX_WAIT     = 8     -- une bannière en attente depuis plus longtemps est abandonnée
 local MAX_TRACKED  = 200   -- ennemis notables mémorisés au maximum
 
 local DB, CharDB
-
-local COLORS = {
-    red  = { 0.62, 0.06, 0.06 },
-    gold = { 0.93, 0.82, 0.55 },
-    pale = { 0.95, 0.92, 0.85 },
-}
 
 -- Sons intégrés de WoW utilisés si un fichier .ogg est absent
 local KIT = SOUNDKIT or {}
@@ -149,255 +139,10 @@ local function ZoneKey(name)
 end
 
 ------------------------------------------------------------------------
--- Bannière plein écran (façon "YOU DIED")
+-- Les moments "Souls" (affichage des bannières : Banner.lua)
 ------------------------------------------------------------------------
-local BANNER_HEIGHT = 190
-local banner = CreateFrame("Frame", ADDON .. "Banner", UIParent)
-banner:SetFrameStrata("FULLSCREEN_DIALOG")
-banner:SetPoint("LEFT", UIParent, "LEFT", 0, 90)
-banner:SetPoint("RIGHT", UIParent, "RIGHT", 0, 90)
-banner:SetHeight(BANNER_HEIGHT)
-banner:EnableMouse(false)
-banner:Hide()
+local function Show(b) ns.ShowBanner(b) end
 
--- Deux "looks" :
---   ds : bande noire étroite et dense, couleurs ternes, sobre ;
---   er : bande plus large et douce, or plus chaud.
-local LOOKS = {
-    ds = {
-        band = 78, bandAlpha = 0.82,
-        colors = { red = { 0.55, 0.04, 0.04 }, gold = { 0.90, 0.80, 0.56 }, pale = { 0.92, 0.90, 0.84 } },
-    },
-    er = {
-        band = 112, bandAlpha = 0.62,
-        colors = { red = { 0.70, 0.09, 0.06 }, gold = { 1.00, 0.86, 0.50 }, pale = { 0.97, 0.93, 0.82 } },
-    },
-}
-
-local band = banner:CreateTexture(nil, "BACKGROUND")
-band:SetPoint("LEFT", banner, "LEFT")
-band:SetPoint("RIGHT", banner, "RIGHT")
-
-local function MakeFade(isTop)
-    local t = banner:CreateTexture(nil, "BACKGROUND")
-    if isTop then
-        t:SetPoint("TOPLEFT", banner, "TOPLEFT")
-        t:SetPoint("BOTTOMRIGHT", band, "TOPRIGHT")
-    else
-        t:SetPoint("TOPLEFT", band, "BOTTOMLEFT")
-        t:SetPoint("BOTTOMRIGHT", banner, "BOTTOMRIGHT")
-    end
-    t:SetColorTexture(1, 1, 1, 1)
-    return t
-end
-local fadeTop, fadeBottom = MakeFade(true), MakeFade(false)
-
-local function SetFadeGradient(t, isTop, alpha)
-    local dark, clear = CreateColor(0, 0, 0, alpha), CreateColor(0, 0, 0, 0)
-    -- VERTICAL : 1re couleur en bas, 2e en haut
-    local ok = pcall(t.SetGradient, t, "VERTICAL", isTop and dark or clear, isTop and clear or dark)
-    if not ok then t:SetColorTexture(0, 0, 0, alpha * 0.4) end
-end
-
-local function SetBand(height, alpha)
-    local inset = (BANNER_HEIGHT - height) / 2
-    band:SetPoint("TOP", banner, "TOP", 0, -inset)
-    band:SetPoint("BOTTOM", banner, "BOTTOM", 0, inset)
-    band:SetColorTexture(0, 0, 0, alpha)
-    SetFadeGradient(fadeTop, true, alpha)
-    SetFadeGradient(fadeBottom, false, alpha)
-end
-
-local textFrame = CreateFrame("Frame", nil, banner)
-textFrame:SetAllPoints(banner)
-
-local title = textFrame:CreateFontString(nil, "OVERLAY")
-title:SetPoint("CENTER", textFrame, "CENTER", 0, 8)
-title:SetShadowOffset(2, -2)
-title:SetShadowColor(0, 0, 0, 1)
-
-local subtitle = textFrame:CreateFontString(nil, "OVERLAY")
-subtitle:SetPoint("TOP", title, "BOTTOM", 0, -10)
-subtitle:SetShadowOffset(1, -1)
-subtitle:SetShadowColor(0, 0, 0, 1)
-
--- Polices. Sur ce client, SetFont lève une erreur si le fichier n'existe
--- pas : chaque police est essayée sous pcall, et les échecs sont retenus.
--- Optimus Princeps SemiBold (fonts\title.ttf) n'a pas certaines minuscules
--- accentuées : un texte qui en contient s'affiche en Morpheus.
-local TITLE_FONTS = { CUSTOM_FONT, DEFAULT_FONT, STANDARD_TEXT_FONT }
-local PLAIN_FONTS = { DEFAULT_FONT, STANDARD_TEXT_FONT }
-local CUSTOM_MISSING = { "é", "ê", "è", "ë", "ô", "î", "ï", "ù", "û", "ü", "ÿ", "œ", "Œ", "Ÿ" }
-local badFont = {}
-
-local function CustomFontCanShow(text)
-    if not text then return true end
-    for _, ch in ipairs(CUSTOM_MISSING) do
-        if text:find(ch, 1, true) then return false end
-    end
-    return true
-end
-
-local function ApplyFont(fs, size, text)
-    local list = CustomFontCanShow(text) and TITLE_FONTS or PLAIN_FONTS
-    for _, path in ipairs(list) do
-        if not badFont[path] then
-            local ok, res = pcall(fs.SetFont, fs, path, size, "")
-            if ok and res ~= false then return end
-            badFont[path] = true
-        end
-    end
-end
-ApplyFont(subtitle, 20)
-
-local function SetScaleRange(anim, from, to)
-    if anim.SetScaleFrom then
-        anim:SetScaleFrom(from, from); anim:SetScaleTo(to, to)
-    else
-        anim:SetFromScale(from, from); anim:SetToScale(to, to)
-    end
-end
-
--- Animations : fondu entrant, maintien, fondu sortant + léger zoom
-local fadeGroup = banner:CreateAnimationGroup()
-local fadeIn = fadeGroup:CreateAnimation("Alpha")
-fadeIn:SetFromAlpha(0); fadeIn:SetToAlpha(1); fadeIn:SetOrder(1)
-local fadeOut = fadeGroup:CreateAnimation("Alpha")
-fadeOut:SetFromAlpha(1); fadeOut:SetToAlpha(0); fadeOut:SetOrder(2)
-fadeGroup:SetToFinalAlpha(true)
-
-local zoomGroup = textFrame:CreateAnimationGroup()
-local zoom = zoomGroup:CreateAnimation("Scale")
-SetScaleRange(zoom, 0.94, 1.0)
-zoom:SetOrigin("CENTER", 0, 0)
-zoomGroup:SetToFinalAlpha(true)
-
--- Assombrissement de tout l'écran derrière la bannière (YOU DIED)
-local SHADE_ALPHA = 0.65
-local shade = CreateFrame("Frame", nil, UIParent)
-shade:SetFrameStrata("FULLSCREEN")
-shade:SetAllPoints(UIParent)
-shade:EnableMouse(false)
-shade:Hide()
-local shadeTex = shade:CreateTexture(nil, "BACKGROUND")
-shadeTex:SetAllPoints(shade)
-shadeTex:SetColorTexture(0, 0, 0, SHADE_ALPHA)
-local shadeGroup = shade:CreateAnimationGroup()
-local shadeIn = shadeGroup:CreateAnimation("Alpha")
-shadeIn:SetFromAlpha(0); shadeIn:SetToAlpha(1); shadeIn:SetOrder(1)
-local shadeOut = shadeGroup:CreateAnimation("Alpha")
-shadeOut:SetFromAlpha(1); shadeOut:SetToAlpha(0); shadeOut:SetOrder(2)
-shadeGroup:SetToFinalAlpha(true)
-shadeGroup:SetScript("OnFinished", function() shade:Hide() end)
-
-local function HideShade()
-    shadeGroup:Stop()
-    shade:Hide()
-end
-
--- File d'attente. Les bannières "urgentes" (mort, boss) passent devant :
--- elles interrompent une bannière ordinaire et vident la file.
-local queue, current = {}, nil
-local token = 0
-local testMode = false
-local ShowNext
-
-local function Done(t)
-    if not current or t ~= token then return end
-    banner:Hide()
-    current = nil
-    ShowNext()
-end
-
-fadeGroup:SetScript("OnFinished", function() Done(token) end)
-
-local function Interrupt()
-    token = token + 1 -- invalide le filet de sécurité de la bannière en cours
-    current = nil
-    fadeGroup:Stop(); zoomGroup:Stop()
-    banner:Hide()
-    HideShade()
-end
-
-local function IsStale(b)
-    return not (b.keep or b.urgent) and (GetTime() - b.queuedAt > MAX_WAIT)
-end
-
-function ShowNext()
-    if current then return end
-    local b = table.remove(queue, 1)
-    while b and IsStale(b) do b = table.remove(queue, 1) end
-    if not b then return end
-    current = b
-
-    local look = LOOKS[b.look] or LOOKS.ds
-    local c = look.colors[b.color or "gold"] or COLORS[b.color or "gold"]
-    local size = b.size or 60
-    SetBand(look.band, look.bandAlpha)
-
-    ApplyFont(title, size, b.title)
-    title:SetText(b.title or "")
-    title:SetTextColor(c[1], c[2], c[3])
-    ApplyFont(subtitle, 20, b.subtitle)
-    subtitle:SetText(b.subtitle or "")
-    subtitle:SetTextColor(0.85, 0.82, 0.75)
-
-    local fIn, hold, fOut = b.fadeIn or 0.6, b.hold or 2.2, b.fadeOut or 1.0
-    fadeIn:SetDuration(fIn)
-    fadeOut:SetDuration(fOut)
-    fadeOut:SetStartDelay(hold)
-    zoom:SetDuration(fIn + hold + fOut)
-
-    banner:SetAlpha(0) -- le fondu part de 0 : évite un flash d'une image
-    banner:Show()
-    fadeGroup:Stop(); zoomGroup:Stop()
-    fadeGroup:Play(); zoomGroup:Play()
-
-    if b.darken then
-        shadeIn:SetDuration(fIn)
-        shadeOut:SetDuration(fOut)
-        shadeOut:SetStartDelay(hold)
-        shadeGroup:Stop()
-        shade:SetAlpha(0)
-        shade:Show()
-        shadeGroup:Play()
-    else
-        HideShade()
-    end
-
-    -- filet de sécurité si l'animation ne signale pas sa fin
-    token = token + 1
-    local myToken = token
-    C_Timer.After(fIn + hold + fOut + 0.5, function() Done(myToken) end)
-
-    PlaySfx(b.sound)
-end
-
-local function Show(b)
-    b.queuedAt = GetTime()
-    if testMode then b.keep, b.urgent = true, nil end
-
-    if b.urgent then
-        for i = #queue, 1, -1 do
-            if not queue[i].urgent then table.remove(queue, i) end
-        end
-        if current and not current.urgent then Interrupt() end
-    elseif not b.keep and #queue >= MAX_QUEUE then
-        return
-    end
-
-    queue[#queue + 1] = b
-    ShowNext()
-end
-
-local function ClearBanners()
-    wipe(queue)
-    if current then Interrupt() end
-end
-
-------------------------------------------------------------------------
--- Les moments "Souls"
-------------------------------------------------------------------------
 local Moments = {}
 
 function Moments.death()
@@ -777,7 +522,7 @@ for event in pairs(events) do
 end
 
 ------------------------------------------------------------------------
--- Commande /souls
+-- Tests (/souls test, page d'options) ; la commande est dans Commands.lua
 ------------------------------------------------------------------------
 local TESTS = { "death", "boss", "great", "enemy", "rest", "retrieved", "level", "zone", "activate", "summon" }
 
@@ -796,15 +541,11 @@ local function RunTest(k)
     else Moments[k]() end
 end
 
-local function OnOff(arg, key, onMsg, offMsg)
-    if arg == "on" then DB[key] = true elseif arg == "off" then DB[key] = false else DB[key] = not DB[key] end
-    Print(T(DB[key] and onMsg or offMsg))
-end
 
 local function SetEnabled(value)
     DB.enabled = value and true or false
     Print(T(DB.enabled and "enabled" or "disabled"))
-    if DB.enabled then Moments.activate() else ClearBanners() end
+    if DB.enabled then Moments.activate() else ns.ClearBanners() end
     RefreshMusic()
     if ns.SettingsChanged then ns.SettingsChanged() end
 end
@@ -816,73 +557,16 @@ local function SetMusicEnabled(value)
 end
 
 local function RunTests(list)
-    testMode = true -- les tests passent tous, dans l'ordre
+    ns.SetBannerTestMode(true) -- les tests passent tous, dans l'ordre
     local ok, err = pcall(function()
         for _, k in ipairs(list) do RunTest(k) end
     end)
-    testMode = false
+    ns.SetBannerTestMode(false)
     if not ok then ReportError("test", err) end
 end
 
-SLASH_SOULSOFAZEROTH1 = "/souls"
-SlashCmdList["SOULSOFAZEROTH"] = function(msg)
-    local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-
-    if cmd == "" then
-        SetEnabled(not DB.enabled)
-
-    elseif cmd == "config" or cmd == "options" then
-        if ns.OpenOptions then ns.OpenOptions() end
-
-    elseif cmd == "write" or cmd == "ecrire" then
-        if ns.OpenWriter then ns.OpenWriter() end
-
-    elseif cmd == "messages" then
-        if ns.Msg then ns.Msg.Stats() end
-
-    elseif cmd == "test" then
-        local list
-        if arg == "" or arg == "all" then
-            list = TESTS
-        elseif Moments[arg] or extraTests[arg] then
-            list = { arg }
-        else
-            Print(string.format(T("unknownTest"), table.concat(TESTS, ", ")))
-            return
-        end
-        RunTests(list)
-
-    elseif cmd == "style" and (arg == "ds" or arg == "er" or arg == "mix") then
-        DB.style = arg
-        Print(string.format(T("styleSet"), arg))
-
-    elseif cmd == "lang" and (arg == "fr" or arg == "en" or arg == "auto") then
-        DB.lang = arg
-        Print(string.format(T("langSet"), arg))
-
-    elseif cmd == "music" then
-        OnOff(arg, "music", "musicOn", "musicOff")
-        SetMusicEnabled(DB.music)
-
-    elseif cmd == "sfx" then
-        OnOff(arg, "sfx", "sfxOn", "sfxOff")
-
-    elseif cmd == "debug" then
-        DB.debug = not DB.debug
-        Print(string.format(T("debugSet"), tostring(DB.debug)))
-
-    else
-        Print(T("helpToggle"))
-        Print(string.format(T("helpTest"), table.concat(TESTS, "|")))
-        Print(T("helpStyle"))
-        Print(T("helpMisc"))
-        Print(T("helpConfig"))
-        Print(T("helpMessages"))
-    end
-end
-
 ------------------------------------------------------------------------
--- Interface pour la page d'options (Options.lua)
+-- Interface pour les autres fichiers (Banner, Extras, Messages, Options, Commands)
 ------------------------------------------------------------------------
 ns.T = T
 -- rappels quand un réglage change (Extras, Messages)
@@ -896,7 +580,6 @@ ns.SettingsChanged = function()
 end
 ns.GetDB = function() return DB end
 ns.SetEnabled = SetEnabled
-ns.SetMusicEnabled = SetMusicEnabled
 ns.RunTests = RunTests
 ns.On = function(feature) return DB ~= nil and On(feature) end
 ns.PlaySfx = PlaySfx
@@ -904,5 +587,7 @@ ns.Listen = Listen
 ns.AddTest = AddTest
 ns.Print = Print
 ns.Lang = Lang
-ns.ApplyFont = ApplyFont
-ns.ShowBanner = Show
+ns.ReportError = ReportError
+ns.SetMusicEnabled = SetMusicEnabled
+ns.HasTest = function(name) return Moments[name] ~= nil or extraTests[name] ~= nil end
+ns.TestNames = function() return TESTS end
