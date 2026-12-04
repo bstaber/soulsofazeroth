@@ -92,6 +92,18 @@ Styles visuels (`/souls style`) : `ds` = bande noire étroite et couleurs ternes
   erreur de l'addon y est signalée une fois.
 - `/souls debug` affiche en plus toutes les erreurs internes de l'addon dans le chat.
 
+## Tests (développement)
+
+Les tests tournent hors du jeu, en simulant l'API de WoW (il faut [uv](https://docs.astral.sh/uv/)) :
+
+```
+uv run tests/run.py
+```
+
+Ils chargent les fichiers dans l'ordre du `.toc`, déclenchent des événements (mort, boss, écran de
+chargement, messages reçus...) et vérifient les sons joués. Inutile de copier `tests/` dans le jeu ;
+`.pkgmeta` l'exclut aussi des paquets CurseForge.
+
 ## Publication sur CurseForge
 
 L'addon est accepté tel quel (code lisible, gratuit). Pour une version publique, ne pas
