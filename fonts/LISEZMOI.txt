@@ -1,2 +1,0 @@
-Facultatif : placez ici une police nommée title.ttf.
-Sans elle, l'addon utilise Morpheus, la police gothique de WoW.

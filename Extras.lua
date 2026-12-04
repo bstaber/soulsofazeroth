@@ -1,8 +1,8 @@
--- Souls of Azeroth - sons et effets sans bannière
---   salut / louange : /salut (/hi) et /louer (/praise), par vous ou un joueur proche
---   parade          : quand vous parez une attaque
---   estus           : quand vous buvez une potion de soins ou une pierre de soins
---   santé basse     : battements de cœur et bords de l'écran rougis
+-- Souls of Azeroth - sounds and effects without a banner
+--   hello / praise : /hi and /praise, by you or a nearby player
+--   parry          : when you parry an attack
+--   estus          : when you drink a healing potion or use a healthstone
+--   low health     : heartbeat and red screen edges
 
 local ADDON, ns = ...
 local On, PlaySfx, Listen, AddTest = ns.On, ns.PlaySfx, ns.Listen, ns.AddTest
@@ -18,11 +18,11 @@ local function Throttle(seconds)
 end
 
 ------------------------------------------------------------------------
--- Émotes : salut et louange
+-- Emotes: hello and praise
 ------------------------------------------------------------------------
--- jeton d'émote du jeu -> fonctionnalité (et nom du son)
+-- game emote token -> feature (and sound name)
 local EMOTE_TOKENS = { HELLO = "hello", HI = "hello", PRAISE = "praise" }
--- texte des émotes des autres joueurs (dépend de la langue du client)
+-- emote text from other players (depends on the client language)
 local EMOTE_WORDS = {
     hello  = { "hello", "bonjour" },
     praise = { "praise", "louange", "loue" },
@@ -39,7 +39,7 @@ local function IsMe(sender)
 end
 
 Listen("CHAT_MSG_TEXT_EMOTE", function(text, sender)
-    if type(text) ~= "string" or IsMe(sender) then return end -- vous : voir le hook
+    if type(text) ~= "string" or IsMe(sender) then return end -- yours: see the hook below
     local lower = text:lower()
     for kind, words in pairs(EMOTE_WORDS) do
         if On(kind) then
@@ -50,7 +50,7 @@ Listen("CHAT_MSG_TEXT_EMOTE", function(text, sender)
     end
 end)
 
--- vos propres émotes : on écoute la fonction d'émote du jeu (sans la modifier)
+-- your own emotes: hook the game emote function (without changing it)
 local function OnEmote(token)
     local kind = type(token) == "string" and EMOTE_TOKENS[token:upper()]
     if kind and On(kind) then PlayEmote(kind) end
@@ -62,7 +62,7 @@ AddTest("hello", function() PlaySfx("hello") end)
 AddTest("praise", function() PlaySfx("praise") end)
 
 ------------------------------------------------------------------------
--- Parade (journal de combat : une attaque contre vous est "PARRY")
+-- Parry (combat log: an attack against you missed with "PARRY")
 ------------------------------------------------------------------------
 local parryReady = Throttle(0.4)
 
@@ -83,13 +83,13 @@ end
 AddTest("parry", function() PlaySfx("parry") end)
 
 ------------------------------------------------------------------------
--- Estus : potions de soins et pierres de soins
+-- Estus: healing potions and healthstones
 ------------------------------------------------------------------------
 local POTION_SPELLS = {
-    [439] = true, [440] = true, [441] = true,        -- potions de soins : mineure, inférieure, normale
-    [2024] = true, [4042] = true, [17534] = true,    -- supérieure, excellente, majeure
+    [439] = true, [440] = true, [441] = true,        -- healing potions: minor, lesser, normal
+    [2024] = true, [4042] = true, [17534] = true,    -- greater, superior, major
 }
--- repli par nom de sort, si l'ID n'est pas dans la liste
+-- fallback on the spell name when the ID is not listed
 local POTION_NAMES = { "healing potion", "healthstone", "potion de soins", "pierre de soins" }
 local estusReady = Throttle(1)
 
@@ -118,16 +118,16 @@ end)
 AddTest("estus", function() PlaySfx("estus") end)
 
 ------------------------------------------------------------------------
--- Santé basse : battements de cœur + bords de l'écran rouge sombre
+-- Low health: heartbeat + dark red screen edges
 ------------------------------------------------------------------------
-local LOW_HEALTH     = 0.25  -- en dessous : alerte
-local RECOVER_HEALTH = 0.35  -- au-dessus : fin de l'alerte (évite le clignotement)
-local BEAT_INTERVAL  = 1.1   -- secondes entre deux battements
-local EDGE_RATIO     = 0.22  -- épaisseur des bords, en fraction de l'écran
+local LOW_HEALTH     = 0.25  -- below this: alert
+local RECOVER_HEALTH = 0.35  -- above this: alert ends (avoids flickering)
+local BEAT_INTERVAL  = 1.1   -- seconds between two beats
+local EDGE_RATIO     = 0.22  -- edge thickness, as a fraction of the screen
 local EDGE_COLOR     = { 0.30, 0.0, 0.0, 0.80 }
 
 local vignette = CreateFrame("Frame", nil, UIParent)
-vignette:SetFrameStrata("BACKGROUND") -- au-dessus du monde, sous l'interface
+vignette:SetFrameStrata("BACKGROUND") -- above the world, below the UI
 vignette:SetAllPoints(UIParent)
 vignette:EnableMouse(false)
 vignette:Hide()
@@ -137,7 +137,7 @@ local function Edge(orientation, darkFirst)
     t:SetColorTexture(1, 1, 1, 1)
     local r, g, b, a = unpack(EDGE_COLOR)
     local dark, clear = CreateColor(r, g, b, a), CreateColor(r, g, b, 0)
-    -- 1re couleur : bas (VERTICAL) ou gauche (HORIZONTAL)
+    -- first color: bottom (VERTICAL) or left (HORIZONTAL)
     local ok = pcall(t.SetGradient, t, orientation, darkFirst and dark or clear, darkFirst and clear or dark)
     if not ok then t:SetColorTexture(r, g, b, a * 0.35) end
     return t
@@ -157,7 +157,7 @@ local function LayoutEdges()
     edgeRight:ClearAllPoints();  edgeRight:SetPoint("TOPRIGHT"); edgeRight:SetPoint("BOTTOMRIGHT");  edgeRight:SetWidth(tw)
 end
 
--- pulsation lente, au rythme du cœur
+-- slow pulse, in time with the heartbeat
 local pulse = vignette:CreateAnimationGroup()
 local pulseAlpha = pulse:CreateAnimation("Alpha")
 pulseAlpha:SetFromAlpha(0.55); pulseAlpha:SetToAlpha(1)
@@ -187,7 +187,7 @@ local function HealthRatio()
         local hp, max = UnitHealth("player"), UnitHealthMax("player")
         if max and max > 0 then return hp / max end
     end)
-    return ok and ratio or nil -- nil si la santé est masquée par le client
+    return ok and ratio or nil -- nil when the client hides health
 end
 
 local function CheckHealth()
@@ -207,11 +207,11 @@ for _, event in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYE
     Listen(event, CheckHealth)
 end
 
--- test : 4 secondes d'alerte, puis retour à l'état réel
+-- test: 4 seconds of alert, then back to the real state
 AddTest("lowhealth", function()
     SetLowHealth(true)
     C_Timer.After(4, function() SetLowHealth(false); CheckHealth() end)
 end)
 
--- réglage modifié (addon ou fonctionnalité désactivé) : on revérifie
+-- a setting changed (addon or feature turned off): check again
 ns.OnSettingsChanged(CheckHealth)

@@ -1,28 +1,28 @@
 -- Souls of Azeroth
--- Une touche Dark Souls / Elden Ring dans WoW: Forever.
--- Commande : /souls  (voir /souls help)
+-- A Dark Souls / Elden Ring touch for WoW: Forever.
+-- Command: /souls  (see /souls help)
 
 local ADDON, ns = ...
 
--- Commande de secours : remplacée par Commands.lua. Si le chargement
--- échoue avant, /souls le signale au lieu d'être une commande inconnue.
+-- Fallback command, replaced by Commands.lua. If loading fails before
+-- that, /souls reports it instead of being an unknown command.
 SLASH_SOULSOFAZEROTH1 = "/souls"
 SlashCmdList["SOULSOFAZEROTH"] = function()
     print("|cffe8d08aSouls of Azeroth|r : load error / erreur de chargement (/console scriptErrors 1, /reload)")
 end
 
 ------------------------------------------------------------------------
--- Réglages
+-- Settings
 ------------------------------------------------------------------------
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\"
 
 local defaults = {
     enabled = true,
-    lang = "auto",      -- "auto", "fr" ou "en"
-    style = "mix",      -- "ds", "er" ou "mix"
+    lang = "auto",      -- "auto", "fr" or "en"
+    style = "mix",      -- "ds", "er" or "mix"
     sfx = true,
-    music = false,      -- à activer une fois les fichiers de musique en place
-    -- chaque fonctionnalité peut être désactivée (page d'options, /souls config)
+    music = false,      -- enable once the music files are in place
+    -- every feature can be turned off (options page, /souls config)
     features = {
         death = true, retrieved = true, boss = true, elite = true, rest = true,
         level = true, zone = true, summon = true, hello = true,
@@ -30,13 +30,13 @@ local defaults = {
     },
 }
 
-local LOAD_DELAY   = 4     -- secondes d'attente après un écran de chargement
-local REST_COOLDOWN = 120  -- secondes minimum entre deux bannières de repos
-local MAX_TRACKED  = 200   -- ennemis notables mémorisés au maximum
+local LOAD_DELAY   = 4     -- seconds to wait after a loading screen
+local REST_COOLDOWN = 120  -- minimum seconds between two rest banners
+local MAX_TRACKED  = 200   -- maximum number of notable enemies remembered
 
 local DB, CharDB
 
--- Sons intégrés de WoW utilisés si un fichier .ogg est absent
+-- Built-in WoW sounds used when an .ogg file is missing
 local KIT = SOUNDKIT or {}
 local FALLBACK = {
     you_died  = KIT.RAID_WARNING,
@@ -45,13 +45,13 @@ local FALLBACK = {
     bonfire   = KIT.IG_QUEST_LIST_COMPLETE,
     grace     = KIT.IG_QUEST_LIST_COMPLETE,
     retrieved = KIT.IG_QUEST_LIST_COMPLETE,
-    levelup   = nil,                      -- WoW joue déjà son propre son
+    levelup   = nil,                      -- WoW already plays its own sound
     new_area  = nil,
     activate  = KIT.READY_CHECK,
 }
 
 ------------------------------------------------------------------------
--- Utilitaires
+-- Utilities
 ------------------------------------------------------------------------
 local function Print(msg)
     print("|cffe8d08aSouls of Azeroth|r : " .. tostring(msg))
@@ -82,8 +82,8 @@ local function T(key, style)
     return v or key
 end
 
--- Erreurs : transmises au gestionnaire d'erreurs standard (BugSack,
--- scriptErrors) une fois par source, et toutes affichées en mode debug.
+-- Errors go to the standard error handler (BugSack, scriptErrors) once
+-- per source, and are all printed in debug mode.
 local reportedErrors = {}
 local function ReportError(where, err)
     if DB and DB.debug then
@@ -95,12 +95,12 @@ local function ReportError(where, err)
     if handler then handler(ADDON .. " (" .. where .. "): " .. tostring(err)) end
 end
 
--- Remplacement d'un son par un autre, appliqué avant de jouer. Ce client ne
--- signale pas toujours un fichier manquant : un son absent doit donc être
--- remplacé ici, par ex. { felled = "victory", grace = "bonfire" }.
+-- Replace one sound with another, applied before playing. This client does
+-- not always report a missing file, so a missing sound must be aliased
+-- here, e.g. { felled = "victory", grace = "bonfire" }.
 local SOUND_ALIASES = {}
 
--- fonctionnalité active ? (addon activé et case cochée dans les options)
+-- is a feature active? (addon enabled and feature ticked in the options)
 local function On(feature)
     return DB.enabled and DB.features[feature] ~= false
 end
@@ -119,8 +119,8 @@ local function InInstance()
     return inInstance and (kind == "party" or kind == "raid" or kind == "scenario")
 end
 
--- Identifiant de zone indépendant de la langue du client (mapID),
--- avec repli sur le nom de la zone si la carte est inconnue.
+-- Zone key independent of the client language (mapID), falling back to
+-- the zone name when the map is unknown.
 local MAP_TYPE_DUNGEON = (Enum and Enum.UIMapType and Enum.UIMapType.Dungeon) or 4
 
 local function ZoneKey(name)
@@ -128,7 +128,7 @@ local function ZoneKey(name)
     local ok, key = pcall(function()
         local id = C_Map.GetBestMapForUnit("player")
         local info = id and C_Map.GetMapInfo(id)
-        -- remonte des micro-cartes (grottes, étages) vers la zone parente
+        -- climb from micro-maps (caves, floors) up to the parent zone
         while info and info.mapType and info.mapType > MAP_TYPE_DUNGEON
               and info.parentMapID and info.parentMapID > 0 do
             info = C_Map.GetMapInfo(info.parentMapID)
@@ -139,7 +139,7 @@ local function ZoneKey(name)
 end
 
 ------------------------------------------------------------------------
--- Les moments "Souls" (affichage des bannières : Banner.lua)
+-- The "Souls" moments (banner display: Banner.lua)
 ------------------------------------------------------------------------
 local function Show(b) ns.ShowBanner(b) end
 
@@ -198,7 +198,7 @@ function Moments.activate()
 end
 
 ------------------------------------------------------------------------
--- Musique (optionnelle)
+-- Music (optional)
 ------------------------------------------------------------------------
 local currentMusic
 local inEncounter = false
@@ -225,14 +225,14 @@ local function RefreshMusic()
 end
 
 ------------------------------------------------------------------------
--- Élites, rares et boss mondiaux tués en extérieur.
--- On mémorise la classification des ennemis croisés (cible, survol,
--- barres d'info), puis :
---   1) le journal de combat (PARTY_KILL) signale le coup fatal de votre
---      groupe, si le client y donne accès ;
---   2) sinon, en sortie de combat, on regarde si la cible est morte.
--- notable[guid] = "great" | "enemy" (vu), ou false (déjà célébré).
--- Les "secret values" peuvent masquer certaines infos : tout est sous pcall.
+-- Elites, rares and world bosses killed outdoors.
+-- We remember the classification of enemies we come across (target,
+-- mouseover, nameplates), then:
+--   1) the combat log (PARTY_KILL) reports your group's killing blow,
+--      if the client exposes it;
+--   2) otherwise, when combat ends, we check whether the target is dead.
+-- notable[guid] = "great" | "enemy" (seen), or false (already celebrated).
+-- "Secret values" may hide some information, so everything runs in pcall.
 ------------------------------------------------------------------------
 local notable, notableCount = {}, 0
 
@@ -250,7 +250,7 @@ local function SetNotable(guid, value)
 end
 
 local function Remember(unit)
-    if InInstance() then return end -- en donjon, seuls les boss comptent
+    if InInstance() then return end -- in dungeons, only bosses count
     pcall(function()
         if not UnitExists(unit) or UnitIsPlayer(unit) or UnitIsDead(unit) then return end
         if not UnitCanAttack("player", unit) then return end
@@ -280,20 +280,20 @@ local function CheckFelledTarget()
     if ok then Felled(guid, kind) end
 end
 
--- coups fataux portés par vous, votre familier ou votre groupe
+-- killing blows by you, your pet or your group
 local KILLER_MASK = (COMBATLOG_OBJECT_AFFILIATION_MINE or 0x1)
                   + (COMBATLOG_OBJECT_AFFILIATION_PARTY or 0x2)
                   + (COMBATLOG_OBJECT_AFFILIATION_RAID or 0x4)
 
 ------------------------------------------------------------------------
--- Événements
+-- Events
 ------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-local ready = false        -- faux pendant et juste après un écran de chargement
+local ready = false        -- false during and right after a loading screen
 local loadToken = 0
 local wasResting = false
 local isDead = false
-local lastZone             -- nom de la zone actuelle (détection de changement)
+local lastZone             -- current zone name (change detection)
 local lastRestTime
 
 local events = {}
@@ -310,7 +310,7 @@ local function EnterZone(name, announce)
     if not name or name == "" then return end
     local key = ZoneKey(name)
     local zones = CharDB.zones
-    -- zones[name] : compatibilité avec la 1.0.0, qui indexait par nom
+    -- zones[name]: compatibility with 1.0.0, which keyed zones by name
     local isNew = not (zones[key] or zones[name])
     zones[key] = true
     lastZone = name
@@ -335,13 +335,13 @@ function events.ADDON_LOADED(name)
     f:UnregisterEvent("ADDON_LOADED")
 end
 
--- Arrivée après une téléportation ou une invocation acceptée : le son
--- d'invocation joue quand on apparaît, pas au moment du départ.
---   sans écran de chargement : peu après la fin de l'incantation ;
---   avec écran de chargement : juste après celui-ci.
-local ARRIVAL_DELAY   = 0.6  -- secondes après le départ, sans écran de chargement
+-- Arrival after a teleport or an accepted summon: the summoning sound
+-- plays when you appear, not when you leave.
+--   without a loading screen: shortly after the cast ends;
+--   with a loading screen: right after it.
+local ARRIVAL_DELAY   = 0.6  -- seconds after leaving, without a loading screen
 local ARRIVAL_AFTER_LOADING = 1.0
-local ARRIVAL_TIMEOUT = 90   -- au-delà, le départ est oublié
+local ARRIVAL_TIMEOUT = 90   -- after this, the departure is forgotten
 local departedAt
 
 local function Arrived()
@@ -354,19 +354,19 @@ local function ExpectArrival()
     local t = GetTime()
     departedAt = t
     C_Timer.After(ARRIVAL_DELAY, function()
-        -- pas d'écran de chargement entre-temps : on est déjà arrivé
+        -- no loading screen in between: we have already arrived
         if departedAt == t and ready then Arrived() end
     end)
 end
 
 function events.PLAYER_LEAVING_WORLD()
     ready = false
-    loadToken = loadToken + 1 -- annule une attente en cours
+    loadToken = loadToken + 1 -- cancels a pending wait
 end
 
--- Après un écran de chargement, on compare l'état d'avant (zone, repos,
--- mort) à celui d'après : entrer dans un donjon, rentrer à l'auberge ou
--- ressusciter en franchissant un portail déclenche bien sa bannière.
+-- After a loading screen, compare the state before (zone, resting, dead)
+-- with the state after, so entering a dungeon, hearthing to an inn or
+-- reviving through a portal still shows its banner.
 function events.PLAYER_ENTERING_WORLD(isInitialLogin, isReload)
     ready = false
     loadToken = loadToken + 1
@@ -400,7 +400,7 @@ function events.PLAYER_DEAD()
 end
 
 local function CheckRevived()
-    if not ready then return end -- traité après l'écran de chargement
+    if not ready then return end -- handled after the loading screen
     if isDead and not UnitIsDeadOrGhost("player") then
         isDead = false
         if On("retrieved") then Moments.retrieved() end
@@ -449,17 +449,17 @@ if CombatLogGetCurrentEventInfo then
 end
 
 ------------------------------------------------------------------------
--- Son d'invocation (summon.ogg), sans bannière : à l'arrivée après pierre
--- de foyer, téléportation ou invocation acceptée (voir ExpectArrival).
--- Les autres sons sans bannière (salut, parade, estus...) : Extras.lua.
+-- Summoning sound (summon.ogg), no banner: on arrival after a hearthstone,
+-- teleport or accepted summon (see ExpectArrival).
+-- Other sounds without a banner (hello, parry, Estus...): Extras.lua.
 ------------------------------------------------------------------------
 local TELEPORT_SPELLS = {
-    [8690]  = true,                                  -- Pierre de foyer
-    [556]   = true,                                  -- Rappel astral (chaman)
-    [18960] = true,                                  -- Téléportation : Reflet-de-Lune (druide)
-    [3561]  = true, [3562]  = true, [3563]  = true,  -- Mage, téléportations : Hurlevent, Forgefer, Fossoyeuse
-    [3565]  = true, [3566]  = true, [3567]  = true,  --   Darnassus, Pitons-du-Tonnerre, Orgrimmar
-    -- (pas les portails : le mage qui l'ouvre ne voyage pas)
+    [8690]  = true,                                  -- Hearthstone
+    [556]   = true,                                  -- Astral Recall (shaman)
+    [18960] = true,                                  -- Teleport: Moonglade (druid)
+    [3561]  = true, [3562]  = true, [3563]  = true,  -- Mage teleports: Stormwind, Ironforge, Undercity
+    [3565]  = true, [3566]  = true, [3567]  = true,  --   Darnassus, Thunder Bluff, Orgrimmar
+    -- (not portals: the mage who opens one does not travel)
 }
 function Moments.summon() PlaySfx("summon") end
 
@@ -467,7 +467,7 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
     if unit == "player" and DB.enabled and TELEPORT_SPELLS[spellID] then ExpectArrival() end
 end
 
--- accepter une invocation : on écoute la fonction du jeu (sans la modifier)
+-- accepting a summon: hook the game function (without changing it)
 local function OnSummonAccepted()
     if DB and DB.enabled then ExpectArrival() end
 end
@@ -490,7 +490,7 @@ function events.ENCOUNTER_END(encounterID, encounterName, difficultyID, groupSiz
     end
 end
 
--- écouteurs supplémentaires (Extras.lua) : plusieurs par événement
+-- extra listeners (Extras.lua, Messages.lua): several per event
 local listeners = {}
 
 f:SetScript("OnEvent", function(_, event, ...)
@@ -516,19 +516,19 @@ local function Listen(event, fn)
     end
     table.insert(listeners[event], fn)
 end
--- certains événements peuvent être absents ou interdits selon le client
+-- some events may be missing or forbidden depending on the client
 for event in pairs(events) do
     pcall(f.RegisterEvent, f, event)
 end
 
 ------------------------------------------------------------------------
--- Tests (/souls test, page d'options) ; la commande est dans Commands.lua
+-- Tests (/souls test, options page); the command lives in Commands.lua
 ------------------------------------------------------------------------
 local TESTS = { "death", "boss", "great", "enemy", "rest", "retrieved", "level", "zone", "activate", "summon" }
 
 local extraTests = {}
 
--- notInAll : test interactif (ex. fenêtre d'écriture), exclu de "test all"
+-- notInAll: interactive test (e.g. the writing window), left out of "test all"
 local function AddTest(name, fn, notInAll)
     extraTests[name] = fn
     if not notInAll then TESTS[#TESTS + 1] = name end
@@ -552,12 +552,12 @@ end
 
 local function SetMusicEnabled(value)
     DB.music = value and true or false
-    currentMusic = false -- force la mise à jour
+    currentMusic = false -- forces a refresh
     RefreshMusic()
 end
 
 local function RunTests(list)
-    ns.SetBannerTestMode(true) -- les tests passent tous, dans l'ordre
+    ns.SetBannerTestMode(true) -- every test plays, in order
     local ok, err = pcall(function()
         for _, k in ipairs(list) do RunTest(k) end
     end)
@@ -566,10 +566,10 @@ local function RunTests(list)
 end
 
 ------------------------------------------------------------------------
--- Interface pour les autres fichiers (Banner, Extras, Messages, Options, Commands)
+-- Interface for the other files (Banner, Extras, Messages, Options, Commands)
 ------------------------------------------------------------------------
 ns.T = T
--- rappels quand un réglage change (Extras, Messages)
+-- callbacks run when a setting changes (Extras, Messages)
 local settingsCallbacks = {}
 ns.OnSettingsChanged = function(fn) settingsCallbacks[#settingsCallbacks + 1] = fn end
 ns.SettingsChanged = function()

@@ -1,12 +1,12 @@
--- Souls of Azeroth - messages au sol : stockage, position et partage.
+-- Souls of Azeroth - ground messages: storage, position and sharing.
 --
--- Partage : canal de discussion caché, commun à tous les joueurs du royaume
--- qui ont l'addon. Seuls des numéros circulent (modèle, catégorie, mot),
--- jamais de texte libre. Format : op;champ;champ;... (voir Encode).
---   W : message écrit (l'expéditeur doit en être l'auteur)
---   G : message relayé (bouche-à-oreille, pour les joueurs absents à l'écriture)
---   A : message apprécié (l'expéditeur doit être celui qui apprécie)
---   D : message supprimé (l'expéditeur doit en être l'auteur)
+-- Sharing: a hidden chat channel shared by every player on the realm who
+-- has the addon. Only numbers travel (template, category, word), never free
+-- text. Format: op;field;field;... (see Encode).
+--   W: message written (the sender must be its author)
+--   G: message relayed (gossip, for players who were offline when it was written)
+--   A: message appraised (the sender must be the appraiser)
+--   D: message deleted (the sender must be its author)
 
 local _, ns = ...
 local On, Listen, AddTest, Print = ns.On, ns.Listen, ns.AddTest, ns.Print
@@ -15,24 +15,24 @@ local Data = ns.MsgData
 local PREFIX           = "SoulsAzMsg"
 local CHANNEL          = "SoulsOfAzeroth"
 local CHANNEL_PASSWORD = "praisethesun"
-local JOIN_DELAY       = 10     -- secondes après la connexion (laisse Général/Commerce en 1/2)
-local RADIUS           = 12     -- mètres : distance pour voir un message
+local JOIN_DELAY       = 10     -- seconds after login (keeps General/Trade as channels 1/2)
+local RADIUS           = 12     -- meters: distance at which a message is visible
 local SCAN_INTERVAL    = 0.5
-local MAX_STORED       = 400    -- messages gardés par royaume
-local MAX_OWN          = 10     -- messages par joueur
+local MAX_STORED       = 400    -- messages kept per realm
+local MAX_OWN          = 10     -- messages per player
 local WRITE_COOLDOWN   = 15
-local SEND_GAP         = 1.2    -- secondes entre deux envois sur le canal
+local SEND_GAP         = 1.2    -- seconds between two channel sends
 local GOSSIP_MIN, GOSSIP_RANDOM = 180, 120
 local GOSSIP_COUNT     = 2
-local GOSSIP_QUIET     = 1800   -- ne pas relayer un message entendu depuis moins de 30 min
-local BUSY_LIMIT       = 20     -- messages entendus par minute au-delà desquels on ne relaie pas
+local GOSSIP_QUIET     = 1800   -- do not relay a message heard in the last 30 min
+local BUSY_LIMIT       = 20     -- messages heard per minute above which we stop relaying
 local MAX_RATERS       = 50
 
 local Msg = {}
 ns.Msg = Msg
 
 ------------------------------------------------------------------------
--- Identité et stockage
+-- Identity and storage
 ------------------------------------------------------------------------
 local function RealmSuffix()
     local r = GetNormalizedRealmName and GetNormalizedRealmName()
@@ -66,7 +66,7 @@ function Msg.All() return Store() end
 function Msg.IsMine(m) return m.author == Me() end
 
 ------------------------------------------------------------------------
--- Position (en mètres, coordonnées du monde ; nil en donjon)
+-- Position (meters, world coordinates; nil in instances)
 ------------------------------------------------------------------------
 function Msg.Position()
     local ok, cont, wx, wy, mapID = pcall(function()
@@ -83,7 +83,7 @@ function Msg.Position()
 end
 
 ------------------------------------------------------------------------
--- Encodage et validation
+-- Encoding and validation
 ------------------------------------------------------------------------
 local function Encode(op, m)
     return table.concat({ op, m.id, m.author, m.cont, string.format("%.1f", m.wx),
@@ -107,7 +107,7 @@ local function Decode(fields)
 end
 
 ------------------------------------------------------------------------
--- Envoi sur le canal (file d'attente, un envoi toutes les SEND_GAP s)
+-- Sending on the channel (queue, one send every SEND_GAP s)
 ------------------------------------------------------------------------
 local outbox, sending = {}, false
 
@@ -127,13 +127,13 @@ local function Flush()
 end
 
 local function Send(text)
-    if #outbox > 20 then return end -- canal indisponible : on n'accumule pas
+    if #outbox > 20 then return end -- channel unavailable: do not pile up
     outbox[#outbox + 1] = text
     if not sending then sending = true; Flush() end
 end
 
 ------------------------------------------------------------------------
--- Ajout, élagage, suppression
+-- Adding, pruning, deleting
 ------------------------------------------------------------------------
 local function Count(store, author)
     local n, own = 0, {}
@@ -151,7 +151,7 @@ local function Prune(store)
     for _, m in pairs(store) do
         if m.author ~= me then list[#list + 1] = m end
     end
-    -- les moins bien notés et les plus anciens partent en premier
+    -- lowest-rated and oldest go first
     table.sort(list, function(a, b)
         local sa, sb = (a.rating or 0) * 3 * 86400 + a.time, (b.rating or 0) * 3 * 86400 + b.time
         return sa < sb
@@ -161,7 +161,7 @@ local function Prune(store)
     end
 end
 
--- retourne true si le message est nouveau
+-- returns true if the message is new
 local function Add(m)
     local store = Store()
     local known = store[m.id]
@@ -170,7 +170,7 @@ local function Add(m)
         return false
     end
     local _, own = Count(store, m.author)
-    if #own >= MAX_OWN * 2 then return false end -- auteur trop prolifique
+    if #own >= MAX_OWN * 2 then return false end -- author is too prolific
     m.raters = {}
     store[m.id] = m
     Prune(store)
@@ -188,7 +188,7 @@ function Msg.Delete(id)
 end
 
 ------------------------------------------------------------------------
--- Écrire et apprécier
+-- Writing and appraising
 ------------------------------------------------------------------------
 local lastWrite = -math.huge
 
@@ -232,10 +232,10 @@ function Msg.Appraise(id)
 end
 
 ------------------------------------------------------------------------
--- Réception
+-- Receiving
 ------------------------------------------------------------------------
-local heard = {}          -- id -> dernière fois entendu sur le canal
-local heardTimes = {}     -- horodatages des messages reçus (charge du canal)
+local heard = {}          -- id -> last time heard on the channel
+local heardTimes = {}     -- timestamps of received messages (channel load)
 
 local function NoteTraffic()
     local now = GetTime()
@@ -243,7 +243,7 @@ local function NoteTraffic()
     while heardTimes[1] and now - heardTimes[1] > 60 do table.remove(heardTimes, 1) end
 end
 
--- bannière pour l'auteur (la note est mise à jour par l'appelant)
+-- banner for the author (the caller updates the rating)
 local function OnAppraised(m)
     if ns.ShowBanner then
         ns.ShowBanner({ title = Data.UI("appraisedTitle"), subtitle = Data.Text(m.tpl, m.cat, m.word),
@@ -266,7 +266,7 @@ function handlers.G(fields)
     heard[m.id] = GetTime()
     local store = Store()
     local known = store[m.id]
-    -- votre message a été apprécié pendant votre absence
+    -- your message was appraised while you were away
     if known and Msg.IsMine(known) and m.rating > (known.rating or 0) then
         known.rating = m.rating
         OnAppraised(known)
@@ -302,7 +302,7 @@ Listen("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if prefix ~= PREFIX or channel ~= "CHANNEL" or type(text) ~= "string" then return end
     if not On("messages") then return end
     sender = FullName(sender)
-    if sender == Me() then return end -- notre propre envoi, renvoyé par le serveur
+    if sender == Me() then return end -- our own send, echoed back by the server
     NoteTraffic()
     local fields = { strsplit(";", text) }
     local handler = handlers[fields[1]]
@@ -310,7 +310,7 @@ Listen("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
 end)
 
 ------------------------------------------------------------------------
--- Bouche-à-oreille : relayer quelques messages peu entendus
+-- Gossip: relay a few rarely heard messages
 ------------------------------------------------------------------------
 local function Gossip()
     C_Timer.After(GOSSIP_MIN + math.random(0, GOSSIP_RANDOM), Gossip)
@@ -331,7 +331,7 @@ local function Gossip()
 end
 
 ------------------------------------------------------------------------
--- Canal : rejoindre (masqué dans les fenêtres de discussion) ou quitter
+-- Channel: join (hidden from chat windows) or leave
 ------------------------------------------------------------------------
 local function HideChannel()
     for i = 1, (NUM_CHAT_WINDOWS or 10) do
@@ -367,7 +367,7 @@ ns.OnSettingsChanged(function()
 end)
 
 ------------------------------------------------------------------------
--- Messages proches (vérifié toutes les SCAN_INTERVAL s)
+-- Nearby messages (checked every SCAN_INTERVAL s)
 ------------------------------------------------------------------------
 local nearbyCallbacks = {}
 function Msg.OnNearby(fn) nearbyCallbacks[#nearbyCallbacks + 1] = fn end

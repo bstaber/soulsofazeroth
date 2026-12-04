@@ -1,12 +1,12 @@
--- Souls of Azeroth - tests hors du jeu.
--- Simule le minimum de l'API WoW, charge les fichiers dans l'ordre du .toc,
--- puis déclenche des événements et vérifie les sons joués et l'état.
--- Lancer : uv run tests/run.py   (voir tests/run.py)
+-- Souls of Azeroth - out-of-game tests.
+-- Simulates the minimum WoW API, loads the files in .toc order, then fires
+-- events and checks the sounds played and the resulting state.
+-- Run: uv run tests/run.py   (see tests/run.py)
 
 ROOT = ROOT or "./"
 
 ------------------------------------------------------------------------
--- API WoW simulée
+-- Simulated WoW API
 ------------------------------------------------------------------------
 local now, timers, shown, log = 100, {}, {}, {}
 local S = { zone="Elwynn Forest", resting=false, dead=false, inst=false, target=nil, mapID=37 }
@@ -109,7 +109,7 @@ for line in io.lines(ROOT.."SoulsOfAzeroth.toc") do
 end
 
 ------------------------------------------------------------------------
--- Outils de test : les bannières sont observées via les sons joués
+-- Test helpers: banners are observed through the sounds they play
 ------------------------------------------------------------------------
 local function fire(e,...) ev.OnEvent(ev,e,...) end
 local sounds={}

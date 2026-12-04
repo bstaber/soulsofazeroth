@@ -1,13 +1,12 @@
--- Souls of Azeroth - messages au sol : modèles, mots et textes d'interface.
+-- Souls of Azeroth - ground messages: templates, words and UI text.
 --
--- IMPORTANT : les messages circulent entre joueurs sous forme de numéros
--- (modèle, catégorie, mot). Ne jamais réordonner ni supprimer une entrée :
--- ajouter uniquement à la fin de chaque liste, sinon les messages déjà
--- écrits changeraient de sens.
+-- IMPORTANT: messages travel between players as numbers (template,
+-- category, word). Never reorder or remove an entry: only append to the end
+-- of each list, otherwise messages already written would change meaning.
 
 local _, ns = ...
 
--- { anglais, français } ; %s = le mot choisi
+-- { English, French }; %s = the chosen word
 local TEMPLATES = {
     { "%s ahead",                 "%s plus loin" },
     { "No %s ahead",              "Pas de %s plus loin" },

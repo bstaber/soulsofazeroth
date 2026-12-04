@@ -1,4 +1,4 @@
--- Souls of Azeroth - commande /souls (voir /souls help)
+-- Souls of Azeroth - /souls slash command (see /souls help)
 
 local _, ns = ...
 local T, Print = ns.T, ns.Print

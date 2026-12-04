@@ -1,4 +1,4 @@
-# Fichiers sous licence ou extraits de jeux : usage personnel, ne pas publier
+# Licensed fonts and sounds extracted from games: personal use only, do not publish
 fonts/*.ttf
 fonts/*.otf
 sounds/**/*.ogg

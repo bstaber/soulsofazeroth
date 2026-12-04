@@ -1,5 +1,5 @@
--- Souls of Azeroth - textes affichés à l'écran
--- Chaque entrée peut avoir une version "ds" (Dark Souls) et "er" (Elden Ring).
+-- Souls of Azeroth - on-screen text (French and English)
+-- Each entry may have a "ds" (Dark Souls) and an "er" (Elden Ring) version.
 
 local _, ns = ...
 
@@ -34,7 +34,7 @@ ns.L = {
         helpMisc   = "/souls music on|off   -   /souls sfx on|off   -   /souls debug",
         helpConfig = "/souls config  -  page d'options",
         helpMessages = "/souls write  -  écrire un message au sol   -   /souls messages  -  statistiques",
-        -- page d'options
+        -- options page
         optSubtitle  = "Une touche Dark Souls / Elden Ring dans Azeroth.",
         optEnabled   = "Activer Souls of Azeroth",
         optStyle     = "Style",

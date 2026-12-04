@@ -1,10 +1,10 @@
--- Souls of Azeroth - page d'options (Options > AddOns > Souls of Azeroth)
--- Ouverture directe : /souls config
+-- Souls of Azeroth - options page (Options > AddOns > Souls of Azeroth)
+-- Open it directly with /souls config
 
 local ADDON, ns = ...
 local T = ns.T
 
--- Fonctionnalités : clé dans DB.features, libellés, test associé
+-- Features: key in DB.features, labels, matching test
 local FEATURES = {
     { key = "death",     label = "featDeath",     desc = "featDeathD",     test = "death" },
     { key = "retrieved", label = "featRetrieved", desc = "featRetrievedD", test = "retrieved" },
@@ -32,14 +32,14 @@ local panel = CreateFrame("Frame", ADDON .. "OptionsPanel")
 panel.name = "Souls of Azeroth"
 panel:Hide()
 
--- Tout ce qui doit être mis à jour à l'affichage (textes et états)
+-- Everything to refresh when the page is shown (texts and states)
 local refreshers = {}
 local function OnRefresh(fn) refreshers[#refreshers + 1] = fn end
 
 local function Label(parent, template, key)
     local fs = parent:CreateFontString(nil, "ARTWORK", template)
     fs:SetJustifyH("LEFT")
-    -- clé de traduction, ou texte fixe si elle n'existe pas (ex. "English")
+    -- translation key, or literal text when no such key exists (e.g. "English")
     OnRefresh(function() fs:SetText(T(key)) end)
     return fs
 end
@@ -62,7 +62,7 @@ local function Button(parent, labelKey, width, onClick)
     return b
 end
 
--- Groupe de boutons dont un seul est sélectionné (style, langue)
+-- Group of buttons with a single selection (style, language)
 local function Choice(parent, titleKey, options, get, set, y)
     local title = Label(parent, "GameFontNormal", titleKey)
     title:SetPoint("TOPLEFT", LEFT, y)
@@ -121,7 +121,7 @@ local function Build()
     local testAll = Button(panel, "optTestAll", 100, function()
         local list = {}
         for _, feat in ipairs(FEATURES) do
-            if feat.key ~= "messages" then list[#list + 1] = feat.test end -- ouvre une fenêtre
+            if feat.key ~= "messages" then list[#list + 1] = feat.test end -- opens a window
         end
         ns.RunTests(list)
     end)
@@ -154,7 +154,7 @@ panel:SetScript("OnShow", function()
 end)
 
 ------------------------------------------------------------------------
--- Enregistrement dans les options du jeu (nouvelle et ancienne interface)
+-- Registration in the game options (new and old interface)
 ------------------------------------------------------------------------
 local category
 if Settings and Settings.RegisterCanvasLayoutCategory then
@@ -169,7 +169,7 @@ function ns.OpenOptions()
         local id = category.GetID and category:GetID() or category.ID
         Settings.OpenToCategory(id)
     elseif InterfaceOptionsFrame_OpenToCategory then
-        -- appelé deux fois : contournement connu de l'ancienne interface
+        -- called twice: known workaround for the old interface
         InterfaceOptionsFrame_OpenToCategory(panel)
         InterfaceOptionsFrame_OpenToCategory(panel)
     end

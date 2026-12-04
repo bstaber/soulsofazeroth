@@ -1,15 +1,15 @@
--- Souls of Azeroth - bannière plein écran (façon "YOU DIED") : file
--- d'attente, polices, animations et assombrissement de l'écran.
--- Les bannières sont demandées par Core.lua (les "moments") et Messages.lua.
+-- Souls of Azeroth - full-screen banner ("YOU DIED" style): queue, fonts,
+-- animations and screen darkening.
+-- Banners are requested by Core.lua (the "moments") and Messages.lua.
 
 local ADDON, ns = ...
 local PlaySfx = ns.PlaySfx
 
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\"
-local DEFAULT_FONT = "Fonts\\MORPHEUS.TTF"           -- police gothique fournie avec WoW
-local CUSTOM_FONT  = MEDIA .. "fonts\\title.ttf"       -- optionnelle (ex. Optimus Princeps)
-local MAX_QUEUE    = 4     -- bannières en attente au maximum
-local MAX_WAIT     = 8     -- une bannière en attente depuis plus longtemps est abandonnée
+local DEFAULT_FONT = "Fonts\\MORPHEUS.TTF"           -- gothic font shipped with WoW
+local CUSTOM_FONT  = MEDIA .. "fonts\\title.ttf"       -- optional (e.g. Optimus Princeps)
+local MAX_QUEUE    = 4     -- maximum number of queued banners
+local MAX_WAIT     = 8     -- a banner queued for longer than this is dropped
 
 local COLORS = {
     red  = { 0.62, 0.06, 0.06 },
@@ -26,9 +26,9 @@ banner:SetHeight(BANNER_HEIGHT)
 banner:EnableMouse(false)
 banner:Hide()
 
--- Deux "looks" :
---   ds : bande noire étroite et dense, couleurs ternes, sobre ;
---   er : bande plus large et douce, or plus chaud.
+-- Two "looks":
+--   ds: narrow, dense black band, muted colors, understated;
+--   er: wider, softer band, warmer gold.
 local LOOKS = {
     ds = {
         band = 78, bandAlpha = 0.82,
@@ -60,7 +60,7 @@ local fadeTop, fadeBottom = MakeFade(true), MakeFade(false)
 
 local function SetFadeGradient(t, isTop, alpha)
     local dark, clear = CreateColor(0, 0, 0, alpha), CreateColor(0, 0, 0, 0)
-    -- VERTICAL : 1re couleur en bas, 2e en haut
+    -- VERTICAL: first color at the bottom, second at the top
     local ok = pcall(t.SetGradient, t, "VERTICAL", isTop and dark or clear, isTop and clear or dark)
     if not ok then t:SetColorTexture(0, 0, 0, alpha * 0.4) end
 end
@@ -87,10 +87,10 @@ subtitle:SetPoint("TOP", title, "BOTTOM", 0, -10)
 subtitle:SetShadowOffset(1, -1)
 subtitle:SetShadowColor(0, 0, 0, 1)
 
--- Polices. Sur ce client, SetFont lève une erreur si le fichier n'existe
--- pas : chaque police est essayée sous pcall, et les échecs sont retenus.
--- Optimus Princeps SemiBold (fonts\title.ttf) n'a pas certaines minuscules
--- accentuées : un texte qui en contient s'affiche en Morpheus.
+-- Fonts. On this client SetFont throws when the file does not exist, so
+-- each font is tried in pcall and failures are remembered.
+-- Optimus Princeps SemiBold (fonts\title.ttf) lacks some accented lowercase
+-- letters: text containing them is shown in Morpheus instead.
 local TITLE_FONTS = { CUSTOM_FONT, DEFAULT_FONT, STANDARD_TEXT_FONT }
 local PLAIN_FONTS = { DEFAULT_FONT, STANDARD_TEXT_FONT }
 local CUSTOM_MISSING = { "é", "ê", "è", "ë", "ô", "î", "ï", "ù", "û", "ü", "ÿ", "œ", "Œ", "Ÿ" }
@@ -124,7 +124,7 @@ local function SetScaleRange(anim, from, to)
     end
 end
 
--- Animations : fondu entrant, maintien, fondu sortant + léger zoom
+-- Animations: fade in, hold, fade out + slight zoom
 local fadeGroup = banner:CreateAnimationGroup()
 local fadeIn = fadeGroup:CreateAnimation("Alpha")
 fadeIn:SetFromAlpha(0); fadeIn:SetToAlpha(1); fadeIn:SetOrder(1)
@@ -138,7 +138,7 @@ SetScaleRange(zoom, 0.94, 1.0)
 zoom:SetOrigin("CENTER", 0, 0)
 zoomGroup:SetToFinalAlpha(true)
 
--- Assombrissement de tout l'écran derrière la bannière (YOU DIED)
+-- Darken the whole screen behind the banner (YOU DIED)
 local SHADE_ALPHA = 0.65
 local shade = CreateFrame("Frame", nil, UIParent)
 shade:SetFrameStrata("FULLSCREEN")
@@ -161,8 +161,8 @@ local function HideShade()
     shade:Hide()
 end
 
--- File d'attente. Les bannières "urgentes" (mort, boss) passent devant :
--- elles interrompent une bannière ordinaire et vident la file.
+-- Queue. "Urgent" banners (death, boss) jump ahead: they interrupt an
+-- ordinary banner and clear the queue.
 local queue, current = {}, nil
 local token = 0
 local testMode = false
@@ -178,7 +178,7 @@ end
 fadeGroup:SetScript("OnFinished", function() Done(token) end)
 
 local function Interrupt()
-    token = token + 1 -- invalide le filet de sécurité de la bannière en cours
+    token = token + 1 -- invalidates the current banner's safety timer
     current = nil
     fadeGroup:Stop(); zoomGroup:Stop()
     banner:Hide()
@@ -214,7 +214,7 @@ function ShowNext()
     fadeOut:SetStartDelay(hold)
     zoom:SetDuration(fIn + hold + fOut)
 
-    banner:SetAlpha(0) -- le fondu part de 0 : évite un flash d'une image
+    banner:SetAlpha(0) -- the fade starts at 0: avoids a one-frame flash
     banner:Show()
     fadeGroup:Stop(); zoomGroup:Stop()
     fadeGroup:Play(); zoomGroup:Play()
@@ -231,7 +231,7 @@ function ShowNext()
         HideShade()
     end
 
-    -- filet de sécurité si l'animation ne signale pas sa fin
+    -- safety timer in case the animation never reports its end
     token = token + 1
     local myToken = token
     C_Timer.After(fIn + hold + fOut + 0.5, function() Done(myToken) end)

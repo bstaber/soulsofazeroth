@@ -1,5 +1,5 @@
--- Souls of Azeroth - messages au sol : fenêtre d'écriture, glyphe, lecture
--- et repères sur la carte du monde.
+-- Souls of Azeroth - ground messages: writing window, glyph, reader
+-- and world map pins.
 
 local ADDON, ns = ...
 local Msg, Data, On, Print = ns.Msg, ns.MsgData, ns.On, ns.Print
@@ -10,7 +10,7 @@ local ORANGE = { 1.0, 0.55, 0.15 }
 local GLYPH_TEXTURE = "Interface\\Cooldown\\star4"
 
 ------------------------------------------------------------------------
--- Éléments communs
+-- Shared widgets
 ------------------------------------------------------------------------
 local function Box(name, width, height)
     local f = CreateFrame("Frame", name, UIParent)
@@ -21,7 +21,7 @@ local function Box(name, width, height)
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(f)
     bg:SetColorTexture(0, 0, 0, 0.85)
-    -- liseré doré d'un pixel
+    -- one-pixel gold border
     for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
                             { "TOPLEFT", "BOTTOMLEFT", 1, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 } }) do
         local t = f:CreateTexture(nil, "BORDER")
@@ -29,7 +29,7 @@ local function Box(name, width, height)
         t:SetPoint(side[1]); t:SetPoint(side[2])
         if side[3] == 1 then t:SetWidth(1) else t:SetHeight(1) end
     end
-    if name and UISpecialFrames then tinsert(UISpecialFrames, name) end -- Échap ferme
+    if name and UISpecialFrames then tinsert(UISpecialFrames, name) end -- Escape closes it
     return f
 end
 
@@ -51,7 +51,7 @@ local function SetTitleText(fs, size, text)
 end
 
 ------------------------------------------------------------------------
--- Fenêtre d'écriture : modèle, catégorie, mot
+-- Writing window: template, category, word
 ------------------------------------------------------------------------
 local writer = Box(ADDON .. "Writer", 480, 250)
 writer:SetPoint("CENTER", 0, 80)
@@ -127,7 +127,7 @@ function ns.OpenWriter()
 end
 
 ------------------------------------------------------------------------
--- Lecture d'un message (au-dessus du glyphe)
+-- Message reader (above the glyph)
 ------------------------------------------------------------------------
 local reader = Box(ADDON .. "Reader", 500, 130)
 reader:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 270)
@@ -180,7 +180,7 @@ function RefreshReader()
 end
 
 ------------------------------------------------------------------------
--- Glyphe : apparaît quand un message est à portée
+-- Glyph: shown when a message is in range
 ------------------------------------------------------------------------
 local glyph = CreateFrame("Button", ADDON .. "Glyph", UIParent)
 glyph:SetSize(220, 64)
@@ -234,7 +234,7 @@ Msg.OnNearby(function(list)
 end)
 
 ------------------------------------------------------------------------
--- Repères sur la carte du monde
+-- World map pins
 ------------------------------------------------------------------------
 local MAX_PINS = 300
 local pins = {}
@@ -306,7 +306,7 @@ Msg.OnChanged(function()
 end)
 
 ------------------------------------------------------------------------
--- Test (bouton des options, /souls test messages) : ouvre l'écriture
+-- Test (options button, /souls test messages): opens the writer
 ------------------------------------------------------------------------
 ns.AddTest("messages", function() ns.OpenWriter() end, true)
 
