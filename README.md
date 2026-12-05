@@ -68,7 +68,7 @@ Put `.ogg` files in `sounds\` with these exact names (all optional):
 | `new_area.ogg` | new zone discovered |
 | `activate.ogg` | enabling with `/souls` |
 | `summon.ogg` | arrival after a hearthstone, teleport or accepted summon |
-| `hello.ogg` | `/hi` by you or a nearby player |
+| `hello.ogg` | `/hi` by you or a nearby player (WoW's own hello voice is muted while this is on) |
 | `praise.ogg` | `/praise` by you or a nearby player |
 | `parry.ogg` | you parry an attack |
 | `estus.ogg` | healing potion or healthstone |

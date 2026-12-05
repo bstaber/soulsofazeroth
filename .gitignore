@@ -3,3 +3,6 @@ fonts/*.ttf
 fonts/*.otf
 sounds/**/*.ogg
 sounds/*.ogg
+
+# Local Claude Code settings
+.claude/

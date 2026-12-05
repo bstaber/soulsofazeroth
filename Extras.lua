@@ -58,6 +58,32 @@ end
 if DoEmote then hooksecurefunc("DoEmote", OnEmote) end
 if C_ChatInfo and C_ChatInfo.PerformEmote then hooksecurefunc(C_ChatInfo, "PerformEmote", OnEmote) end
 
+-- WoW's own "hello" voice lines (all playable races, both genders) are
+-- muted while the feature is on, so only "Hellooo" is heard.
+-- File IDs from the community listfile (github.com/wowdev/wow-listfile).
+local HELLO_VOICES = {
+    539988, 540021, 540020, 540077, 540082, 540072, 540073,  -- dwarf
+    540421, 540428, 540436, 540490, 540505, 540469, 540485,  -- gnome
+    540629, 540608, 540657, 540674, 540664, 540681, 540665,  -- human
+    541030, 541032, 541041, 541070, 541089, 541097, 541090,  -- night elf
+    541370, 541375, 541329, 541408, 541425, 541418,          -- orc
+    542699, 542678, 542722, 542761, 542764, 542752,          -- undead
+    542982, 542978, 542998, 543074, 543035, 543029,          -- tauren
+    543263, 543235, 543227, 543332, 543282, 543309,          -- troll
+}
+local helloMuted = false
+
+local function UpdateVoiceMutes()
+    if not (MuteSoundFile and UnmuteSoundFile) then return end
+    local mute = On("hello")
+    if mute == helloMuted then return end
+    helloMuted = mute
+    local fn = mute and MuteSoundFile or UnmuteSoundFile
+    for _, id in ipairs(HELLO_VOICES) do pcall(fn, id) end
+end
+Listen("PLAYER_ENTERING_WORLD", UpdateVoiceMutes)
+ns.OnSettingsChanged(UpdateVoiceMutes)
+
 AddTest("hello", function() PlaySfx("hello") end)
 AddTest("praise", function() PlaySfx("praise") end)
 
