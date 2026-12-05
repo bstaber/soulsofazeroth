@@ -94,6 +94,9 @@ function hooksecurefunc(a,b,c) if type(a)=="string" then hooks[a]=b else hooks[b
 function DoEmote() end
 function ConfirmSummon() end
 function UnitName() return "Khorzak" end
+local muted={}
+function MuteSoundFile(id) muted[id]=true end
+function UnmuteSoundFile(id) muted[id]=nil end
 local EXPLORED={[1429]=true}  -- zones explored before the addon was installed
 C_MapExplorationInfo={GetExploredMapTextures=function(id) return EXPLORED[id] and {{}} or {} end}
 C_Map.GetMapChildrenInfo=function(id) if id==1415 then return {{mapID=1429},{mapID=1430}} end return {} end
@@ -289,6 +292,13 @@ S.zone="Stormwind City"; S.mapID=1453; fire("PLAYER_ENTERING_WORLD", false, fals
 local newArea=false; for _,x in ipairs(sounds) do if x=="new_area" then newArea=true end end
 check("hearthstone destination is not new", not newArea and SoulsOfAzerothCharDB.zones[1453]==true)
 check("hearthstone still plays summon on arrival", sounds[1]=="summon")
+
+-- WoW's own hello voices are muted while the hello feature is on
+check("hello voices muted", muted[540674]==true and muted[543309]==true)
+SoulsOfAzerothDB.features.hello=false; ns.SettingsChanged(); check("hello voices unmuted when feature off", muted[540674]==nil)
+SoulsOfAzerothDB.features.hello=true; ns.SettingsChanged(); check("hello voices muted again", muted[540674]==true)
+SoulsOfAzerothDB.enabled=false; ns.SettingsChanged(); check("unmuted when addon disabled", muted[540674]==nil)
+SoulsOfAzerothDB.enabled=true; ns.SettingsChanged()
 
 io.write(string.format("\n%d passed, %d failed\n", passed, failed))
 return failed
