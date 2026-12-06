@@ -94,6 +94,10 @@ function hooksecurefunc(a,b,c) if type(a)=="string" then hooks[a]=b else hooks[b
 function DoEmote() end
 function ConfirmSummon() end
 function UnitName() return "Khorzak" end
+local CVARS={Sound_MasterVolume="1", Sound_SFXVolume="0.8", Sound_AmbienceVolume="0.6",
+  Sound_DialogVolume="1", Sound_MusicVolume="0.4"}
+function GetCVar(k) return CVARS[k] end
+function SetCVar(k,v) CVARS[k]=tostring(v) end
 local muted={}
 function MuteSoundFile(id) muted[id]=true end
 function UnmuteSoundFile(id) muted[id]=nil end
@@ -297,8 +301,57 @@ check("hearthstone still plays summon on arrival", sounds[1]=="summon")
 check("hello voices muted", muted[540674]==true and muted[543309]==true)
 SoulsOfAzerothDB.features.hello=false; ns.SettingsChanged(); check("hello voices unmuted when feature off", muted[540674]==nil)
 SoulsOfAzerothDB.features.hello=true; ns.SettingsChanged(); check("hello voices muted again", muted[540674]==true)
+-- same for /thank, /bye and /cheer with the "emotes" feature
+check("thank/bye/cheer voices muted", muted[540662]==true and muted[540685]==true and muted[540694]==true)
+SoulsOfAzerothDB.features.emotes=false; ns.SettingsChanged()
+check("emote voices unmuted when feature off, hello kept", muted[540662]==nil and muted[540694]==nil and muted[540674]==true)
+SoulsOfAzerothDB.features.emotes=true; ns.SettingsChanged(); check("emote voices muted again", muted[540685]==true)
 SoulsOfAzerothDB.enabled=false; ns.SettingsChanged(); check("unmuted when addon disabled", muted[540674]==nil)
+check("emote voices unmuted when addon disabled", muted[540662]==nil)
 SoulsOfAzerothDB.enabled=true; ns.SettingsChanged()
+
+-- other emotes: /thank, /bye, /cheer, /bow (yours and nearby players', EN and FR)
+advance(10)
+reset(); hooks.DoEmote("THANK"); check("own /thank", last()=="thank")
+reset(); hooks.DoEmote("bye"); check("own /bye (lowercase token)", last()=="bye")
+reset(); hooks.DoEmote("CHEER"); check("own /cheer", last()=="cheer")
+reset(); hooks.DoEmote("BOW"); check("own /bow", last()=="bow")
+advance(4)
+reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob thanks you.","Bob"); check("other /thank", last()=="thank")
+reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob waves goodbye to everyone. Farewell!","Bob"); check("other /bye", last()=="bye")
+reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob cheers at you.","Bob"); check("other /cheer", last()=="cheer")
+reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob bows before you.","Bob"); check("other /bow", last()=="bow")
+advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob s'incline devant vous.","Bob"); check("other /bow (FR)", last()=="bow")
+advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob vous remercie.","Bob"); check("other /thank (FR)", last()=="thank")
+advance(4); SoulsOfAzerothDB.features.emotes=false
+reset(); hooks.DoEmote("CHEER"); fire("CHAT_MSG_TEXT_EMOTE","Bob thanks you.","Bob"); check("emotes off -> silent", #sounds==0)
+reset(); hooks.DoEmote("HELLO"); check("emotes off keeps hello", last()=="hello")
+SoulsOfAzerothDB.features.emotes=true
+
+-- ducking: game sounds lowered during big moments, Master untouched, then restored
+advance(30); S.inst=true
+reset(); fire("ENCOUNTER_END", 1, "Hogger", 1, 5, 1)
+check("boss kill plays victory", last()=="victory")
+check("boss kill ducks game sfx ("..CVARS.Sound_SFXVolume..")", tonumber(CVARS.Sound_SFXVolume)==0.2)
+check("boss kill ducks music", tonumber(CVARS.Sound_MusicVolume)==0.1)
+check("master volume untouched", CVARS.Sound_MasterVolume=="1")
+advance(2); S.dead=true; fire("PLAYER_DEAD")
+check("second duck keeps original values", SoulsOfAzerothDB.duckSaved.Sound_SFXVolume=="0.8")
+advance(1.5); check("still ducked while death banner plays", tonumber(CVARS.Sound_SFXVolume)==0.2)
+advance(8); check("volumes restored after", CVARS.Sound_SFXVolume=="0.8" and CVARS.Sound_MusicVolume=="0.4" and SoulsOfAzerothDB.duckSaved==nil)
+S.dead=false; fire("PLAYER_ALIVE"); advance(10)
+SoulsOfAzerothDB.duck=false; reset(); fire("ENCOUNTER_END", 2, "Van Cleef", 1, 5, 1)
+check("duck option off -> volumes untouched", last()=="victory" and CVARS.Sound_SFXVolume=="0.8")
+SoulsOfAzerothDB.duck=true; advance(10)
+reset(); fire("ENCOUNTER_END", 3, "Mutanus", 1, 5, 1); check("ducked again", tonumber(CVARS.Sound_SFXVolume)==0.2)
+SoulsOfAzerothDB.duck=false; ns.SettingsChanged(); check("turning the option off restores at once", CVARS.Sound_SFXVolume=="0.8")
+SoulsOfAzerothDB.duck=true; advance(10)
+reset(); fire("ENCOUNTER_END", 4, "Arugal", 1, 5, 1); fire("PLAYER_LOGOUT")
+check("logout restores volumes", CVARS.Sound_SFXVolume=="0.8" and SoulsOfAzerothDB.duckSaved==nil)
+advance(10)
+SoulsOfAzerothDB.duckSaved={Sound_SFXVolume="0.9"}; CVARS.Sound_SFXVolume="0.225"
+fire("PLAYER_ENTERING_WORLD", false, false); check("leftover duck restored at login", CVARS.Sound_SFXVolume=="0.9")
+CVARS.Sound_SFXVolume="0.8"; S.inst=false; advance(10)
 
 io.write(string.format("\n%d passed, %d failed\n", passed, failed))
 return failed

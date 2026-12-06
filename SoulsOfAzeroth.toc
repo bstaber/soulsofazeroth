@@ -10,6 +10,7 @@
 
 Locales.lua
 Core.lua
+Ducking.lua
 Banner.lua
 Extras.lua
 MessagesData.lua

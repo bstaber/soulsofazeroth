@@ -22,11 +22,12 @@ local defaults = {
     style = "mix",      -- "ds", "er" or "mix"
     sfx = true,
     music = false,      -- enable once the music files are in place
+    duck = true,        -- lower the game's sounds during the big moments (Ducking.lua)
     -- every feature can be turned off (options page, /souls config)
     features = {
         death = true, retrieved = true, boss = true, elite = true, rest = true,
         level = true, zone = true, summon = true, hello = true,
-        praise = true, parry = true, estus = true, lowhealth = true, messages = true,
+        praise = true, emotes = true, parry = true, estus = true, lowhealth = true, messages = true,
     },
 }
 
@@ -146,20 +147,20 @@ local function Show(b) ns.ShowBanner(b) end
 local Moments = {}
 
 function Moments.death()
-    Show({ title = T("death"), color = "red", look = Style(), size = 86, urgent = true, darken = true,
+    Show({ title = T("death"), color = "red", look = Style(), size = 86, urgent = true, darken = true, duck = true,
            fadeIn = 1.4, hold = 3.2, fadeOut = 1.6, sound = "you_died" })
 end
 
 function Moments.boss(name)
     local s = Style()
-    Show({ look = s, title = T("boss", s), subtitle = name, color = "gold", size = 60, urgent = true,
+    Show({ look = s, title = T("boss", s), subtitle = name, color = "gold", size = 60, urgent = true, duck = true,
            fadeIn = 0.8, hold = 3.0, fadeOut = 1.2,
            sound = (s == "ds") and "victory" or "felled" })
 end
 
 function Moments.great()
     local s = Style()
-    Show({ look = s, title = T("great", s), color = "gold", size = 60,
+    Show({ look = s, title = T("great", s), color = "gold", size = 60, duck = true,
            fadeIn = 0.8, hold = 2.6, fadeOut = 1.2,
            sound = (s == "ds") and "victory" or "felled" })
 end
