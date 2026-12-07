@@ -52,6 +52,7 @@ SlashCmdList["SOULSOFAZEROTH"] = function(msg)
 
     elseif cmd == "sfx" then
         OnOff(arg, "sfx", "sfxOn", "sfxOff")
+        ns.SettingsChanged()
 
     elseif cmd == "debug" then
         DB.debug = not DB.debug

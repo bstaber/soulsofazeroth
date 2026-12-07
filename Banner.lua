@@ -18,10 +18,11 @@ local COLORS = {
 }
 
 local BANNER_HEIGHT = 190
+local BANNER_TOP    = -70  -- offset from the top of the screen (upper part, clear of the action)
 local banner = CreateFrame("Frame", ADDON .. "Banner", UIParent)
 banner:SetFrameStrata("FULLSCREEN_DIALOG")
-banner:SetPoint("LEFT", UIParent, "LEFT", 0, 90)
-banner:SetPoint("RIGHT", UIParent, "RIGHT", 0, 90)
+banner:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, BANNER_TOP)
+banner:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 0, BANNER_TOP)
 banner:SetHeight(BANNER_HEIGHT)
 banner:EnableMouse(false)
 banner:Hide()
@@ -116,27 +117,14 @@ local function ApplyFont(fs, size, text)
 end
 ApplyFont(subtitle, 20)
 
-local function SetScaleRange(anim, from, to)
-    if anim.SetScaleFrom then
-        anim:SetScaleFrom(from, from); anim:SetScaleTo(to, to)
-    else
-        anim:SetFromScale(from, from); anim:SetToScale(to, to)
-    end
-end
-
--- Animations: fade in, hold, fade out + slight zoom
+-- Animation: fade in, hold, fade out. The text itself stays still (a zoom
+-- looked like lag in game).
 local fadeGroup = banner:CreateAnimationGroup()
 local fadeIn = fadeGroup:CreateAnimation("Alpha")
 fadeIn:SetFromAlpha(0); fadeIn:SetToAlpha(1); fadeIn:SetOrder(1)
 local fadeOut = fadeGroup:CreateAnimation("Alpha")
 fadeOut:SetFromAlpha(1); fadeOut:SetToAlpha(0); fadeOut:SetOrder(2)
 fadeGroup:SetToFinalAlpha(true)
-
-local zoomGroup = textFrame:CreateAnimationGroup()
-local zoom = zoomGroup:CreateAnimation("Scale")
-SetScaleRange(zoom, 0.94, 1.0)
-zoom:SetOrigin("CENTER", 0, 0)
-zoomGroup:SetToFinalAlpha(true)
 
 -- Darken the whole screen behind the banner (YOU DIED)
 local SHADE_ALPHA = 0.65
@@ -180,7 +168,7 @@ fadeGroup:SetScript("OnFinished", function() Done(token) end)
 local function Interrupt()
     token = token + 1 -- invalidates the current banner's safety timer
     current = nil
-    fadeGroup:Stop(); zoomGroup:Stop()
+    fadeGroup:Stop()
     banner:Hide()
     HideShade()
 end
@@ -212,12 +200,14 @@ function ShowNext()
     fadeIn:SetDuration(fIn)
     fadeOut:SetDuration(fOut)
     fadeOut:SetStartDelay(hold)
-    zoom:SetDuration(fIn + hold + fOut)
 
     banner:SetAlpha(0) -- the fade starts at 0: avoids a one-frame flash
     banner:Show()
-    fadeGroup:Stop(); zoomGroup:Stop()
-    fadeGroup:Play(); zoomGroup:Play()
+    fadeGroup:Stop()
+    fadeGroup:Play()
+
+    -- big moments: lower the game's own sounds while ours plays (Ducking.lua)
+    if b.duck and b.sound and ns.DuckGameSounds then ns.DuckGameSounds(fIn + hold) end
 
     if b.darken then
         shadeIn:SetDuration(fIn)

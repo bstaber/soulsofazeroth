@@ -16,6 +16,7 @@ local FEATURES = {
     { key = "summon",    label = "featSummon",    desc = "featSummonD",    test = "summon" },
     { key = "hello",     label = "featHello",     desc = "featHelloD",     test = "hello" },
     { key = "praise",    label = "featPraise",    desc = "featPraiseD",    test = "praise" },
+    { key = "emotes",    label = "featEmotes",    desc = "featEmotesD",    test = "emotes" },
     { key = "parry",     label = "featParry",     desc = "featParryD",     test = "parry" },
     { key = "estus",     label = "featEstus",     desc = "featEstusD",     test = "estus" },
     { key = "lowhealth", label = "featLowHealth", desc = "featLowHealthD", test = "lowhealth" },
@@ -109,11 +110,15 @@ local function Build()
     y = y - ROW - 8
 
     local sfx = Check(panel, "optSfx", function() return DB.sfx end,
-        function(v) DB.sfx = v end)
+        function(v) DB.sfx = v; ns.SettingsChanged() end)
     sfx:SetPoint("TOPLEFT", LEFT, y)
     local music = Check(panel, "optMusic", function() return DB.music end,
         function(v) ns.SetMusicEnabled(v) end)
     music:SetPoint("TOPLEFT", LEFT + 250, y)
+    y = y - ROW
+    local duck = Check(panel, "optDuck", function() return DB.duck end,
+        function(v) DB.duck = v; ns.SettingsChanged() end)
+    duck:SetPoint("TOPLEFT", LEFT, y)
     y = y - ROW - 12
 
     local header = Label(panel, "GameFontNormal", "optFeatures")
