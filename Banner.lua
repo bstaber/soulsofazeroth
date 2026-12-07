@@ -18,14 +18,15 @@ local COLORS = {
 }
 
 local BANNER_HEIGHT = 190
-local BANNER_Y      = 0.30 -- banner center, as a fraction of the screen height from the top
+local BANNER_Y      = 0.30 -- default banner center, as a fraction of the screen height from the top
 local banner = CreateFrame("Frame", ADDON .. "Banner", UIParent)
 banner:SetFrameStrata("FULLSCREEN_DIALOG")
 banner:SetHeight(BANNER_HEIGHT)
 
--- recomputed for each banner: follows resolution and UI scale changes
-local function PositionBanner()
-    local y = -(UIParent:GetHeight() or 768) * BANNER_Y
+-- recomputed for each banner: follows resolution and UI scale changes.
+-- fraction: center position from the top (0.5 = middle of the screen)
+local function PositionBanner(fraction)
+    local y = -(UIParent:GetHeight() or 768) * (fraction or BANNER_Y)
     banner:ClearAllPoints()
     banner:SetPoint("LEFT", UIParent, "TOPLEFT", 0, y)
     banner:SetPoint("RIGHT", UIParent, "TOPRIGHT", 0, y)
@@ -207,7 +208,7 @@ function ShowNext()
     fadeOut:SetDuration(fOut)
     fadeOut:SetStartDelay(hold)
 
-    PositionBanner()
+    PositionBanner(b.y)
     banner:SetAlpha(0) -- the fade starts at 0: avoids a one-frame flash
     banner:Show()
     fadeGroup:Stop()
