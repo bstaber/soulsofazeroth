@@ -148,6 +148,7 @@ local Moments = {}
 
 function Moments.death()
     Show({ title = T("death"), color = "red", look = Style(), size = 86, urgent = true, darken = true, duck = true,
+           y = 0.5, -- in the middle of the screen, as in the games
            fadeIn = 1.4, hold = 3.2, fadeOut = 1.6, sound = "you_died" })
 end
 
