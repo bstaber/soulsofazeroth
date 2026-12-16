@@ -44,7 +44,12 @@ local function IsMe(sender)
     return sender and me and (sender == me or sender:match("^([^-]+)") == me)
 end
 
+-- In instances, chat reaches addons as secret values that can't be read
+-- or compared: those emotes are skipped.
+local IsSecret = issecretvalue or function() return false end
+
 Listen("CHAT_MSG_TEXT_EMOTE", function(text, sender)
+    if IsSecret(text) or IsSecret(sender) then return end
     if type(text) ~= "string" or IsMe(sender) then return end -- yours: see the hook below
     local lower = text:lower()
     for _, e in ipairs(EMOTES) do

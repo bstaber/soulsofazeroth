@@ -59,6 +59,11 @@ COMBATLOG_OBJECT_AFFILIATION_MINE=1
 wipe=function(t) for k in pairs(t) do t[k]=nil end return t end
 local errs={}
 function geterrorhandler() return function(e) errs[#errs+1]=e end end
+-- secret values (chat in instances): reading or comparing one raises an error
+local SECRET_MT={__index=function() error("attempt to index a secret value") end,
+    __eq=function() error("attempt to compare a secret value") end}
+local function secret() return setmetatable({}, SECRET_MT) end
+function issecretvalue(v) return type(v)=="table" and getmetatable(v)==SECRET_MT end
 local prints={}
 print=function(m) prints[#prints+1]=m end
 SlashCmdList={}
@@ -212,6 +217,11 @@ reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob greets everyone with a hearty hello!","
 advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob greets everyone with a hearty hello!","Bob"); check("other player hello", last()=="hello")
 advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob dances.","Bob"); check("other emote silent", #sounds==0)
 advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","You greet everyone with a hearty hello!","Khorzak"); check("own emote text not doubled", #sounds==0)
+-- in instances, chat arrives as secret values: ignored without errors
+advance(4); reset(); local e0=#errs
+fire("CHAT_MSG_TEXT_EMOTE","Bob greets everyone with a hearty hello!",secret())
+check("secret emote sender ignored, no error", #sounds==0 and #errs==e0)
+fire("CHAT_MSG_TEXT_EMOTE",secret(),secret()); check("secret emote text ignored, no error", #errs==e0)
 
 -- settings
 check("old saved vars get features table", SoulsOfAzerothDB.features and SoulsOfAzerothDB.features.death==true and SoulsOfAzerothDB.style=="ds")
@@ -282,6 +292,9 @@ SoulsOfAzerothDB.features.messages=false; ns.SettingsChanged(); check("disabling
 advance(1); check("glyph hidden when disabled", ns.MsgUI.nearbyCount==0)
 SoulsOfAzerothDB.features.messages=true; ns.SettingsChanged(); check("re-enabling joins channel", joined>=2)
 SlashCmdList.SOULSOFAZEROTH("messages"); SlashCmdList.SOULSOFAZEROTH("write")
+local e1=#errs; inbound("W;Bob:9;Bob-Realm;0;101.0;101.0;37;4;1;6;1700000000;0",secret())
+fire("CHAT_MSG_ADDON",secret(),secret(),secret(),secret())
+check("secret addon message ignored, no error", #errs==e1 and Msg.All()["Bob:9"]==nil)
 check("no errors overall ("..#errs..")", #errs==1)
 for _,e in ipairs(errs) do if not e:find("boom") then io.write("ERROR ",e,"\n") end end
 

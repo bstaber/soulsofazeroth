@@ -298,7 +298,11 @@ function handlers.D(fields, sender)
     end
 end
 
+-- in instances, chat arrives as secret values that can't be read: skip it
+local IsSecret = issecretvalue or function() return false end
+
 Listen("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
+    if IsSecret(prefix) or IsSecret(text) or IsSecret(channel) or IsSecret(sender) then return end
     if prefix ~= PREFIX or channel ~= "CHANNEL" or type(text) ~= "string" then return end
     if not On("messages") then return end
     sender = FullName(sender)
