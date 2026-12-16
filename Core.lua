@@ -27,7 +27,7 @@ local defaults = {
     features = {
         death = true, retrieved = true, boss = true, elite = true, rest = true,
         level = true, zone = true, summon = true, hello = true,
-        praise = true, emotes = true, parry = true, estus = true, lowhealth = true, messages = true,
+        praise = true, parry = true, estus = true, lowhealth = true, messages = true,
     },
 }
 
