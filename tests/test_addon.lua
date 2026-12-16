@@ -301,32 +301,8 @@ check("hearthstone still plays summon on arrival", sounds[1]=="summon")
 check("hello voices muted", muted[540674]==true and muted[543309]==true)
 SoulsOfAzerothDB.features.hello=false; ns.SettingsChanged(); check("hello voices unmuted when feature off", muted[540674]==nil)
 SoulsOfAzerothDB.features.hello=true; ns.SettingsChanged(); check("hello voices muted again", muted[540674]==true)
--- same for /thank, /bye and /cheer with the "emotes" feature
-check("thank/bye/cheer voices muted", muted[540662]==true and muted[540685]==true and muted[540694]==true)
-SoulsOfAzerothDB.features.emotes=false; ns.SettingsChanged()
-check("emote voices unmuted when feature off, hello kept", muted[540662]==nil and muted[540694]==nil and muted[540674]==true)
-SoulsOfAzerothDB.features.emotes=true; ns.SettingsChanged(); check("emote voices muted again", muted[540685]==true)
 SoulsOfAzerothDB.enabled=false; ns.SettingsChanged(); check("unmuted when addon disabled", muted[540674]==nil)
-check("emote voices unmuted when addon disabled", muted[540662]==nil)
 SoulsOfAzerothDB.enabled=true; ns.SettingsChanged()
-
--- other emotes: /thank, /bye, /cheer, /bow (yours and nearby players', EN and FR)
-advance(10)
-reset(); hooks.DoEmote("THANK"); check("own /thank", last()=="thank")
-reset(); hooks.DoEmote("bye"); check("own /bye (lowercase token)", last()=="bye")
-reset(); hooks.DoEmote("CHEER"); check("own /cheer", last()=="cheer")
-reset(); hooks.DoEmote("BOW"); check("own /bow", last()=="bow")
-advance(4)
-reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob thanks you.","Bob"); check("other /thank", last()=="thank")
-reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob waves goodbye to everyone. Farewell!","Bob"); check("other /bye", last()=="bye")
-reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob cheers at you.","Bob"); check("other /cheer", last()=="cheer")
-reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob bows before you.","Bob"); check("other /bow", last()=="bow")
-advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob s'incline devant vous.","Bob"); check("other /bow (FR)", last()=="bow")
-advance(4); reset(); fire("CHAT_MSG_TEXT_EMOTE","Bob vous remercie.","Bob"); check("other /thank (FR)", last()=="thank")
-advance(4); SoulsOfAzerothDB.features.emotes=false
-reset(); hooks.DoEmote("CHEER"); fire("CHAT_MSG_TEXT_EMOTE","Bob thanks you.","Bob"); check("emotes off -> silent", #sounds==0)
-reset(); hooks.DoEmote("HELLO"); check("emotes off keeps hello", last()=="hello")
-SoulsOfAzerothDB.features.emotes=true
 
 -- ducking: game sounds lowered during big moments, Master untouched, then restored
 advance(30); S.inst=true

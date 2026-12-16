@@ -16,7 +16,6 @@ local FEATURES = {
     { key = "summon",    label = "featSummon",    desc = "featSummonD",    test = "summon" },
     { key = "hello",     label = "featHello",     desc = "featHelloD",     test = "hello" },
     { key = "praise",    label = "featPraise",    desc = "featPraiseD",    test = "praise" },
-    { key = "emotes",    label = "featEmotes",    desc = "featEmotesD",    test = "emotes" },
     { key = "parry",     label = "featParry",     desc = "featParryD",     test = "parry" },
     { key = "estus",     label = "featEstus",     desc = "featEstusD",     test = "estus" },
     { key = "lowhealth", label = "featLowHealth", desc = "featLowHealthD", test = "lowhealth" },

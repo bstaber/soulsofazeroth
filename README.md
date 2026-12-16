@@ -26,10 +26,8 @@ The addon is available in English and French (`/souls lang`).
 | Dungeon / boss fight | Custom music (optional) |
 
 Sounds only, no banner: summoning sound when you arrive after a hearthstone, teleport or
-accepted summon; "Hellooo" and "Praise the Sun!" on `/hi` and `/praise`, and voice lines on
-`/thank`, `/bye`, `/cheer` and `/bow` (yours or a nearby player's; WoW's own voice lines for
-these emotes are muted while the option is on); parry sound; Estus sound
-on healing potions and healthstones.
+accepted summon; "Hellooo" and "Praise the Sun!" on `/hi` and `/praise` (yours or a nearby
+player's); parry sound; Estus sound on healing potions and healthstones.
 
 Banners appear in the upper part of the screen. During the big moments (boss killed, great
 enemy felled, death), the game's own sounds (combat, ambience, voices, music) are lowered for
@@ -77,19 +75,13 @@ Put `.ogg` files in `sounds\` with these exact names (all optional):
 | `summon.ogg` | arrival after a hearthstone, teleport or accepted summon |
 | `hello.ogg` | `/hi` by you or a nearby player (WoW's own hello voice is muted while this is on) |
 | `praise.ogg` | `/praise` by you or a nearby player |
-| `thank.ogg` | `/thank` by you or a nearby player |
-| `bye.ogg` | `/bye` by you or a nearby player |
-| `cheer.ogg` | `/cheer` by you or a nearby player |
-| `bow.ogg` | `/bow` by you or a nearby player |
 | `parry.ogg` | you parry an attack |
 | `estus.ogg` | healing potion or healthstone |
 | `heartbeat.ogg` | health below 25% (repeated) |
 | `music\dungeon.ogg` | music in dungeons |
 | `music\boss.ogg` | music during a boss fight |
 
-- If a sound effect is missing, the addon plays a built-in WoW sound instead, except for the
-  emote voice lines: put `thank.ogg`, `bye.ogg` and `cheer.ogg` in place, or turn "Other
-  emotes" off, otherwise those emotes stay silent (WoW's own voice is muted).
+- If a sound effect is missing, the addon plays a built-in WoW sound instead.
 - Music is off by default: once both files are in place, type `/souls music on`. Game music must be enabled in the sound options.
 - **WoW only detects new files at startup**: after adding some, quit and restart the game (`/reload` is not enough).
 - Converting to `.ogg`: `ffmpeg -i sound.wav -c:a libvorbis -q:a 5 sound.ogg`
