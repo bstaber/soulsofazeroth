@@ -3,7 +3,7 @@
 ## Notes: A Dark Souls / Elden Ring touch for Azeroth.
 ## Notes-frFR: Une touche Dark Souls / Elden Ring dans Azeroth.
 ## Author: Brian
-## Version: 1.1.0
+## Version: 1.1.1
 ## IconTexture: Interface\Icons\INV_Misc_Bone_HumanSkull_01
 ## SavedVariables: SoulsOfAzerothDB
 ## SavedVariablesPerCharacter: SoulsOfAzerothCharDB
